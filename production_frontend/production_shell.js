@@ -8,16 +8,25 @@
   screen.innerHTML=`<div class="auth-card"><div class="auth-brand"><img class="mark brand-symbol" src="/symbol.png" alt="LeadStrategus logo"><strong>LeadStrategus</strong></div><p class="step">PROPOSAL STUDIO</p><h1>${title}</h1><p class="small">${subtitle}</p>${content}<p id="authMessage" class="auth-message" role="status"></p></div>`;
  }
  function message(text){field('authMessage').textContent=text;}
+ function wirePasswordToggle(){
+  const input=field('authPassword'),button=field('togglePassword');
+  button.onclick=()=>{
+   const visible=input.type==='password';
+   input.type=visible?'text':'password';
+   button.textContent=visible?'Hide password':'Show password';
+   button.setAttribute('aria-pressed',String(visible));
+  };
+ }
  function loginForm(note=''){
-  card('Sign in',passwordOnly?'Use your LeadStrategus company email and password.':'Use your verified LeadStrategus company email.',`<form id="authForm"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" required maxlength="254"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" required maxlength="1024"><button class="primary full" type="submit">Sign in</button></form><div class="auth-links"><button id="showSignup" type="button">Create an account</button>${passwordOnly?'':'<button id="showReset" type="button">Forgot password?</button><button id="showVerification" type="button">Resend verification email</button>'}</div>`);
-  message(note);field('showSignup').onclick=signupForm;if(!passwordOnly){field('showReset').onclick=()=>emailForm('reset-request');field('showVerification').onclick=()=>emailForm('verification-request');}
+  card('Sign in',passwordOnly?'Use your LeadStrategus company email and password.':'Use your verified LeadStrategus company email.',`<form id="authForm"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username" required maxlength="254"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" required maxlength="1024"><button class="secondary" id="togglePassword" type="button" aria-controls="authPassword" aria-pressed="false">Show password</button><button class="primary full" type="submit">Sign in</button></form><div class="auth-links"><button id="showSignup" type="button">Create an account</button>${passwordOnly?'':'<button id="showReset" type="button">Forgot password?</button><button id="showVerification" type="button">Resend verification email</button>'}</div>`);
+  wirePasswordToggle();message(note);field('showSignup').onclick=signupForm;if(!passwordOnly){field('showReset').onclick=()=>emailForm('reset-request');field('showVerification').onclick=()=>emailForm('verification-request');}
   field('authForm').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;
    try{await requestJson('/api/auth/login','POST',{email:field('authEmail').value.trim(),password:field('authPassword').value});await startSession();}
    catch(err){message(err.message)}finally{button.disabled=false;}};
  }
  function signupForm(){
-  card('Create your account',passwordOnly?'Use your @leadstrategus.com email.':'Only verified @leadstrategus.com addresses can join.',`<form id="authForm"><label for="authEmail">Company email</label><input id="authEmail" type="email" autocomplete="username" required maxlength="254"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="new-password" minlength="8" required maxlength="1024"><p class="footnote">Use at least 8 characters.</p><button class="primary full" type="submit">${passwordOnly?'Create account':'Send verification email'}</button></form><div class="auth-links"><button id="showLogin" type="button">Back to sign in</button></div>`);
-  field('showLogin').onclick=()=>loginForm();field('authForm').onsubmit=async e=>{e.preventDefault();e.submitter.disabled=true;
+  card('Create your account',passwordOnly?'Use your @leadstrategus.com email.':'Only verified @leadstrategus.com addresses can join.',`<form id="authForm"><label for="authEmail">Company email</label><input id="authEmail" type="email" autocomplete="username" required maxlength="254"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="new-password" minlength="8" required maxlength="1024"><button class="secondary" id="togglePassword" type="button" aria-controls="authPassword" aria-pressed="false">Show password</button><p class="footnote">Use at least 8 characters.</p><button class="primary full" type="submit">${passwordOnly?'Create account':'Send verification email'}</button></form><div class="auth-links"><button id="showLogin" type="button">Back to sign in</button></div>`);
+  wirePasswordToggle();field('showLogin').onclick=()=>loginForm();field('authForm').onsubmit=async e=>{e.preventDefault();e.submitter.disabled=true;
    try{const x=await requestJson('/api/auth/signup','POST',{email:field('authEmail').value.trim(),password:field('authPassword').value});message(x.message);field('authPassword').value='';}catch(err){message(err.message)}finally{e.submitter.disabled=false;}};
  }
  function emailForm(kind){

@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LeadStrategus | Proposal Studio</title>
+  <link rel="icon" type="image/png" href="/symbol.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+  <div id="authScreen" class="auth-screen" aria-live="polite"></div>
+  <div class="app">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="mark brand-symbol" src="/symbol.png" alt="LeadStrategus logo">
+
+        <div>
+          <b>LeadStrategus</b>
+          <small>PROPOSAL STUDIO</small>
+        </div>
+      </div>
+
+      <div class="nav-label">WORKSPACE</div>
+      <div class="workspace-picker"><label for="workspaceSelect">Current workspace</label><select id="workspaceSelect" aria-label="Current workspace"></select><button id="createWorkspace" class="secondary" type="button">+ Create workspace</button><button id="shareWorkspace" class="secondary" type="button">Manage workspace access</button></div>
+
+      <button class="nav active" data-page="create">
+        <span>✦</span> New proposal
+      </button>
+
+      <button class="nav" data-page="library">
+        <span>▤</span> Saved proposals
+      </button>
+
+      <div class="sidebar-bottom">
+        <button class="nav" data-page="settings">
+          <span>⚙</span> Account
+        </button>
+
+        <div class="local">
+          <span class="dot"></span> <span id="accountEmail">Signed in</span><button id="logout" class="nav" type="button">Log out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">
+            LEADSTRATEGUS / PROPOSAL STUDIO
+          </span>
+
+          <h1 id="pageTitle">Create a proposal</h1>
+        </div>
+
+        <span class="badge">PRIVATE DRAFTING WORKSPACE</span>
+      </header>
+
+      <!-- CREATE PROPOSAL PAGE -->
+      <section id="create" class="page active">
+
+        
+
+        <div class="two-col">
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <p class="step">01 / CLIENT INPUT</p>
+                <h3>Tell us about the client</h3>
+              </div>
+
+              <span class="chip">REQUIRED</span>
+            </div>
+
+            <label for="client">
+              Client or organisation name
+            </label>
+
+            <input
+              id="client"
+              placeholder="e.g. Acme Technologies"
+              maxlength="200"
+            >
+
+            <label for="category">
+              Proposal category
+              <span class="muted">· Claude can choose for you</span>
+            </label>
+
+            <select id="category">
+              <option value="auto">
+                Automatic — let Claude choose
+              </option>
+
+              <option value="abm">
+                Account-based lead generation
+              </option>
+
+              <option value="event">
+                Event or tradeshow lead generation
+              </option>
+
+              <option value="combined">
+                Combined ABM and event lead generation
+              </option>
+
+              <option value="advisory">
+                Account intelligence and ongoing advisory
+              </option>
+
+              <option value="intelligence">
+                One-time account intelligence and data delivery
+              </option>
+            </select>
+
+            <label for="notes">
+              Call transcript or client notes
+              <span class="muted">· paste text or upload below</span>
+            </label>
+
+            <textarea
+              id="notes"
+              rows="11"
+              placeholder="Paste your call transcript, meeting notes, client objectives, target market, services discussed and any other relevant details..."
+            ></textarea>
+
+            <label for="files">
+              Supporting documents
+              <span class="muted">· optional</span>
+            </label>
+
+            <div class="filebox">
+              <input
+                type="file"
+                id="files"
+                multiple
+                accept=".pdf,.docx,.txt,.md"
+              >
+
+              <div>
+                <strong>Choose files</strong>
+                <small>
+                  PDF, DOCX, TXT or MD · up to 10 files, 8 MB each
+                </small>
+              </div>
+            </div>
+
+            <div id="fileNames" class="muted filenames"></div>
+          </div>
+
+          <div class="side-stack">
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <p class="step">02 / RESEARCH</p>
+                  <h3>Fill in the gaps</h3>
+                </div>
+              </div>
+
+              <label class="check-row">
+                <input type="checkbox" id="research" checked>
+
+                <span>
+                  <b>Use SerpApi Google AI Mode</b>
+
+                  <small>
+                    Claude identifies research gaps and searches where helpful.
+                    Search credits may be used.
+                  </small>
+                </span>
+              </label>
+
+              <p class="note">
+                Research findings and source links are saved with the draft
+                for review.
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <p class="step">03 / GENERATE</p>
+                  <h3>Ready when you are</h3>
+                </div>
+              </div>
+
+              <p class="small">
+                The proposal will be built around this client’s objectives
+                and target market, with relevant services and commercial
+                suggestions.
+              </p>
+
+              <button class="primary full" id="generate">
+                Generate proposal <span>→</span>
+              </button>
+
+              <p class="footnote">
+                You can review and request changes before exporting.
+              </p>
+            </div>
+
+            
+
+          </div>
+        </div>
+      </section>
+
+      <!-- SAVED PROPOSALS PAGE -->
+      <section id="library" class="page">
+        <div class="card">
+
+          <div class="section-head">
+            <div>
+              <p class="step">YOUR WORK</p>
+              <h3>Saved proposals</h3>
+
+              <p class="small">
+                Reopen a draft, request changes, or export an approved version.
+              </p>
+            </div>
+
+            <button class="secondary" id="refresh">
+              Refresh
+            </button>
+          </div>
+
+          <div id="proposalList"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS PAGE -->
+      <section id="settings" class="page">
+        <div class="settings-card card">
+
+          <p class="step">ACCOUNT</p><h3>Your account</h3>
+          <p class="small">Your team’s Claude and SerpApi connections are configured on the server. Your password and account settings are managed separately.</p>
+          <div id="accountDetail" class="status"></div>
+          <div hidden><input id="model"><input id="claudeKey"><input id="serpKey"><div id="keyStatus"></div><button id="saveSettings"></button></div>
+
+        </div>
+      </section>
+
+      <!-- PROPOSAL EDITOR PAGE -->
+      <section id="editor" class="page">
+
+        <div class="editor-header">
+          <div>
+            <p class="step">PROPOSAL WORKSPACE</p>
+            <h2 id="editClient">Proposal draft</h2>
+            <p class="small" id="editStatus"></p>
+          </div>
+
+          <div class="actions">
+            <button class="secondary" id="shareProposal" type="button">Share proposal</button>
+            <button class="secondary" id="saveDraft">
+              Save draft
+            </button>
+
+            <button class="primary" id="approve">
+              Review & approve
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-layout">
+
+          <div class="editor-main">
+
+            <div class="card editor-card">
+
+              <div class="tabs">
+                <button class="tab active" data-tab="write">
+                  Edit proposal
+                </button>
+
+                <button class="tab" data-tab="preview">
+                  Preview
+                </button>
+
+                <span class="tab-tip">
+                  Markdown editor · choose Preview for a layout guide
+                </span>
+              </div>
+
+              <div id="write" class="pane active">
+                <textarea id="body" spellcheck="true"></textarea>
+              </div>
+
+              <div id="preview" class="pane proposal-preview"></div>
+
+            </div>
+
+            <div class="card changes">
+              <div>
+                <p class="step">MAKE IT BETTER</p>
+                <h3>Request changes</h3>
+
+                <p class="small">
+                  Describe the changes you want. Claude will revise the
+                  draft while preserving the rest.
+                </p>
+              </div>
+
+              <textarea
+                id="instructions"
+                rows="3"
+                placeholder="e.g. Refine the target market, expand the delivery plan and change the term to six months."
+              ></textarea>
+
+              <button class="primary" id="revise">
+                Revise with Claude →
+              </button>
+            </div>
+
+          </div>
+
+          <aside class="review-panel">
+
+            <div class="card">
+              <p class="step">PROPOSAL CATEGORY</p>
+              <h3 id="categoryName">Selected category</h3>
+              <p class="small" id="categoryReason"></p>
+
+              <label for="editCategory">
+                Change category
+              </label>
+
+              <select id="editCategory">
+                <option value="abm">
+                  Account-based lead generation
+                </option>
+
+                <option value="event">
+                  Event or tradeshow lead generation
+                </option>
+
+                <option value="combined">
+                  Combined ABM and event lead generation
+                </option>
+
+                <option value="advisory">
+                  Account intelligence and ongoing advisory
+                </option>
+
+                <option value="intelligence">
+                  One-time account intelligence and data delivery
+                </option>
+              </select>
+
+              <p class="footnote">
+                Changing the category revises the proposal structure and
+                uses its corresponding export layout.
+              </p>
+
+              <button class="secondary full" id="applyCategory">
+                Apply category
+              </button>
+            </div>
+
+            <div class="card">
+              <p class="step">REVIEW BEFORE EXPORT</p>
+              <h3>Research & checks</h3>
+              <div id="review"></div>
+            </div>
+
+            <div class="card">
+              <p class="step">DOWNLOAD</p>
+              <h3>Export proposal</h3>
+
+              <p class="small">
+                Approve the current draft to enable downloads. Any edit or
+                revision requires approval again.
+              </p>
+
+              <div class="export-actions">
+                <button class="secondary full" id="docx" disabled>
+                  ↓ &nbsp; Word document
+                </button>
+
+                <button class="secondary full" id="pdf" disabled>
+                  ↓ &nbsp; PDF document
+                </button>
+              </div>
+            </div>
+
+          </aside>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="toast" role="status"></div>
+
+  <div id="busy" class="overlay hidden">
+    <div class="busy-box">
+      <div class="spinner"></div>
+
+      <h3 id="busyTitle">Preparing your proposal</h3>
+
+      <p id="busyText">
+        Claude is analysing the brief and drafting your proposal.
+        This may take a few minutes.
+      </p>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script src="/production_shell.js"></script>
+</body>
+</html>

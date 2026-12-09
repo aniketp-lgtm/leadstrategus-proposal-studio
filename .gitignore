@@ -1,0 +1,15 @@
+# Do not put credentials, local databases, or client files in the repository.
+.env
+.env.*
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.lic
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+data/
+uploads/

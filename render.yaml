@@ -1,0 +1,24 @@
+# Candidate for a separate Render staging service; review before deployment.
+services:
+  - type: web
+    name: leadstrategus-proposal-staging
+    runtime: python
+    plan: free
+    buildCommand: pip install -r production_foundation/requirements.txt
+    startCommand: uvicorn main:app --app-dir production_foundation --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: AUTH_MODE
+        value: password_only
+      - key: APP_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: RATE_LIMIT_SECRET
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CLAUDE_MODEL
+        sync: false

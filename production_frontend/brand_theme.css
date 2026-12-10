@@ -170,3 +170,29 @@ html[data-theme="dark"] .reference-picker #openReferences {
 .ls-workflow-guide p { margin: 0 0 10px; color: var(--ls-muted); font-size: 12px; }
 .ls-workflow-guide ol { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; padding-left: 20px; font-size: 12px; font-weight: 650; }
 .ls-workflow-guide li::marker { color: var(--ls-blue); }
+/* Compact save status, while leaving save errors visible. */
+#editor .ux-status { position: fixed; top: 20px; right: 20px; z-index: 1200; max-width: min(360px, calc(100vw - 40px)); margin: 0; padding: 10px 14px; box-shadow: 0 5px 20px rgba(0,0,0,.2); }
+#editor .ux-status[hidden] { display: none !important; }
+
+/* Readable dark cards for readiness, history, and section editing. */
+html[data-theme="dark"] #editor .ux-card { background: #19191c; color: #f0f0f2; border-color: #39393f; }
+html[data-theme="dark"] #editor .ux-card h3 { color: #f0f0f2; }
+html[data-theme="dark"] #editor .ux-small, html[data-theme="dark"] #editor .ux-meta { color: #c2c2ca; }
+html[data-theme="dark"] #editor .ux-check, html[data-theme="dark"] #editor .ux-row { border-color: #39393f; }
+html[data-theme="dark"] #editor .ux-field-title, html[data-theme="dark"] #editor .ux-row label { color: #e6e6eb; }
+html[data-theme="dark"] #editor .ux-context { background: #29292e; color: #ededf0; }
+
+/* Keep the document itself as a light page in both app themes. */
+html[data-theme="dark"] #editor .proposal-preview .proposal-scroll { background: #fff; color: #1a3444; color-scheme: light; }
+html[data-theme="dark"] #editor .proposal-preview .editable-proposal { color: #1a3444; }
+html[data-theme="dark"] #editor .proposal-preview .editable-hint { background: #eff8f2; color: #365d53; }
+html[data-theme="dark"] #editor .proposal-preview.category-abm h1,
+html[data-theme="dark"] #editor .proposal-preview.category-combined h1,
+html[data-theme="dark"] #editor .proposal-preview.category-event h1 { color: #fff; }
+html[data-theme="dark"] #editor .proposal-preview.category-abm h2 { color: #203962; }
+html[data-theme="dark"] #editor .proposal-preview.category-combined h2 { color: #1f4e79; }
+html[data-theme="dark"] #editor .proposal-preview.category-event h2 { color: #681d42; }
+html[data-theme="dark"] #editor .proposal-preview.category-advisory h1,
+html[data-theme="dark"] #editor .proposal-preview.category-advisory h2 { color: #173452; }
+html[data-theme="dark"] #editor .proposal-preview.category-intelligence h1,
+html[data-theme="dark"] #editor .proposal-preview.category-intelligence h2 { color: #23225a; }

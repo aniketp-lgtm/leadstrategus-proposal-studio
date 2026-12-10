@@ -84,6 +84,12 @@ def make_workspace_router(auth_service, store):
         result=store.get_proposal(current(request),str(proposal_id))
         if result is None:denied()
         return result
+    @router.delete('/proposals/{proposal_id}')
+    def delete_proposal(proposal_id:UUID,request:Request):
+        result=store.delete_proposal(mutation(request),str(proposal_id))
+        if result=='not_found':denied()
+        if result=='active':raise HTTPException(409,'Finish or cancel the proposal’s active job before deleting it.')
+        return {'ok':True}
     @router.get('/proposals/{proposal_id}/versions')
     def versions(proposal_id:UUID,request:Request):
         rows=store.list_versions(current(request),str(proposal_id))

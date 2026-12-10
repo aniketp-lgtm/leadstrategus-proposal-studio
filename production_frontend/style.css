@@ -30,3 +30,40 @@ select{width:100%;border:1px solid #d9e3df;border-radius:8px;background:#fff;col
     grid-column: 1 / -1;
   }
 }
+/* Scroll the complete proposal review column independently. */
+#editor .review-panel {
+  max-height: min(75vh, 780px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-self: start;
+  padding: 0 6px 8px 0;
+}
+
+/* Avoid separate scrollbars inside the review column. */
+#editor .review-panel .variable-list,
+#editor .review-panel .confirm-list {
+  max-height: none;
+  overflow: visible;
+}
+
+/* Make the role selector fit beside each shared user. */
+.share-row span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.share-row .share-role-select {
+  width: auto;
+  min-width: 90px;
+  padding: 7px;
+}
+
+@media (max-width: 560px) {
+  .share-row {
+    flex-wrap: wrap;
+  }
+
+  .share-row span:first-child {
+    flex-basis: 100%;
+  }
+}

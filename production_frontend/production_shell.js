@@ -156,6 +156,12 @@
       remove.textContent = 'Remove';
 
       remove.onclick = async () => {
+        const confirmed = confirm(
+          'Are you sure you want to remove ' + member.email +
+          ' from this sharing list? They may still have access through another share.'
+        );
+        if (!confirmed) return;
+        remove.disabled = true;
         try {
           await requestJson(
             shareScope.path + '/' + encodeURIComponent(member.id),
@@ -164,6 +170,7 @@
           await drawShares();
         } catch (err) {
           field('shareMessage').textContent = err.message;
+          remove.disabled = false;
         }
       };
 

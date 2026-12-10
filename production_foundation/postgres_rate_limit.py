@@ -4,6 +4,7 @@ from datetime import datetime,timezone,timedelta
 
 class PostgresRateLimiter:
  LIMITS={'signup':(5,3),'verification-request':(8,3),'login':(20,8),'reset-request':(8,3),'reset':(15,0),'verify':(15,0),'logout':(60,0)}
+ LIMITS.update({'change-password':(20,8),'profile-update':(60,30),'profile-photo':(30,15)})
  def __init__(self,connect,secret,window_minutes=15):
   if not isinstance(secret,bytes) or len(secret)<32:raise ValueError('Rate-limit secret must have at least 32 bytes.')
   self.connect=connect;self.secret=secret;self.window=timedelta(minutes=window_minutes)

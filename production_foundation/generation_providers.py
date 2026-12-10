@@ -42,17 +42,35 @@ class ClaudeProvider:
         if not output:raise ValueError('Claude returned no text.')
         return output
 
+class SerpApiError(ValueError):
+    """A safe, user-facing research error; never contains the key or query."""
+    pass
+
 class SerpProvider:
     def __init__(self,api_key,timeout=120):self.api_key=api_key;self.timeout=timeout
     def search(self,query):
-        if not self.api_key:raise ValueError('SerpApi key is missing.')
+        if not self.api_key:raise SerpApiError('SerpApi: API key is missing. Check SERPAPI_API_KEY in Render.')
         params=parse.urlencode({'engine':'google_ai_mode','q':query,'api_key':self.api_key})
         req=request.Request('https://serpapi.com/search.json?'+params,headers={'Accept':'application/json'})
         try:
             with request.urlopen(req,timeout=self.timeout) as r:
                 data=json.load(r)
-        except (error.HTTPError,error.URLError,TimeoutError,ValueError):raise ValueError('SerpApi request failed.') from None
-        if data.get('error'):raise ValueError('SerpApi returned an error.')
+        except error.HTTPError as exc:
+            status=exc.code
+            if status==401: message='SerpApi: API key was rejected (HTTP 401). Check the key in Render.'
+            elif status==403: message='SerpApi: access was denied (HTTP 403). Check your SerpApi account.'
+            elif status==429: message='SerpApi: search quota or rate limit reached (HTTP 429). Check your SerpApi dashboard.'
+            elif status>=500: message=f'SerpApi: service error (HTTP {status}). Try again later.'
+            else: message=f'SerpApi: request was rejected (HTTP {status}). Check your search settings and account.'
+            raise SerpApiError(message) from None
+        except TimeoutError:
+            raise SerpApiError('SerpApi: search timed out. Try again later.') from None
+        except error.URLError:
+            raise SerpApiError('SerpApi: could not connect to the search service.') from None
+        except ValueError:
+            raise SerpApiError('SerpApi: received an invalid response from the search service.') from None
+        if not isinstance(data,dict) or data.get('error'):
+            raise SerpApiError('SerpApi: the search service reported an error. Check your SerpApi dashboard.')
         sources=[]
         for item in (data.get('references') or [])[:20]:
             if isinstance(item,dict):

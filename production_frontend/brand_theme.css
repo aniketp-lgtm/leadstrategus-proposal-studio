@@ -196,3 +196,17 @@ html[data-theme="dark"] #editor .proposal-preview.category-advisory h1,
 html[data-theme="dark"] #editor .proposal-preview.category-advisory h2 { color: #173452; }
 html[data-theme="dark"] #editor .proposal-preview.category-intelligence h1,
 html[data-theme="dark"] #editor .proposal-preview.category-intelligence h2 { color: #23225a; }
+/* Dark-mode confirmation items: readable without bright white cards. */
+html[data-theme="dark"] #editor .review-panel .confirm-link {
+  background: #342c1d;
+  border-color: #816c3d;
+  color: #f6e8c5;
+}
+html[data-theme="dark"] #editor .review-panel .confirm-link:hover {
+  background: #493b22;
+  border-color: #c3a661;
+}
+html[data-theme="dark"] #editor .review-panel .confirm-link:focus-visible {
+  outline: 2px solid #f0ca75;
+  outline-offset: 2px;
+}

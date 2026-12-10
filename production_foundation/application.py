@@ -85,6 +85,6 @@ def create_application(settings, *, connect=None, sender=None, claude=None, rese
  def index():return FileResponse(FRONTEND/'index.html')
  @app.get('/{asset}',include_in_schema=False)
  def asset(asset:str):
-  if asset not in {'app.js','production_shell.js','style.css','logo.jpg','symbol.png'}:return JSONResponse({'detail':'Not found.'},status_code=404)
+  if asset not in {'app.js','production_shell.js','style.css','brand_theme.css','brand_theme.js','logo.jpg','symbol.png'}:return JSONResponse({'detail':'Not found.'},status_code=404)
   return FileResponse(FRONTEND/asset)
  return app

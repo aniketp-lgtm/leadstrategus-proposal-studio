@@ -39,7 +39,15 @@
   document.head.append(accountStyles);
   card.append(box);
   const el = id => document.getElementById(id);
-  const message = text => { el('profileMessage').textContent = text; };
+  function addStatus(container, id) {
+    const note = document.createElement('p');
+    note.id = id; note.className = 'account-message'; note.setAttribute('role', 'status');
+    container.append(note);
+  }
+  addStatus(el('profileNameForm'), 'profileNameMessage');
+  addStatus(box.querySelector('.account-picture'), 'profilePhotoMessage');
+  addStatus(el('changePasswordForm'), 'profilePasswordMessage');
+  const message = (text, id = 'profileMessage') => { el(id).textContent = text; };
   const accountEmail = el('accountEmail');
   const sidebarPhoto = document.createElement('img');
   sidebarPhoto.alt = 'Your profile picture'; sidebarPhoto.hidden = true;
@@ -58,20 +66,96 @@
   }
   document.querySelectorAll('[data-page="settings"]').forEach(button => button.addEventListener('click', load));
   if (accountEmail) new MutationObserver(() => { if (accountEmail.textContent.includes('@')) load(); }).observe(accountEmail, {childList:true,characterData:true,subtree:true});
-  el('profileNameForm').onsubmit = async e => { e.preventDefault(); try { await requestJson('/api/account/profile','PUT',{display_name:el('profileName').value}); message('Display name saved.'); } catch(err) { message(err.message); } };
+  el('profileNameForm').onsubmit = async e => { e.preventDefault(); try { await requestJson('/api/account/profile','PUT',{display_name:el('profileName').value}); message('Display name saved.', 'profileNameMessage'); } catch(err) { message(err.message, 'profileNameMessage'); } };
   el('profileUpload').onclick = async () => {
     const file=el('profilePhoto').files[0];
-    if (!file || file.size > 1024*1024) { message('Choose an image that is no larger than 1 MB.'); return; }
+    if (!file || file.size > 1024*1024) { message('Choose an image that is no larger than 1 MB.', 'profilePhotoMessage'); return; }
     try {
       const encoded=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('Could not read the image.'));reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.readAsDataURL(file);});
-      await requestJson('/api/account/photo','PUT',{image_base64:encoded});el('profilePhoto').value='';await load();message('Profile picture saved.');
-    } catch(err) { message(err.message); }
+      await requestJson('/api/account/photo','PUT',{image_base64:encoded});el('profilePhoto').value='';await load();message('Profile picture saved.', 'profilePhotoMessage');
+    } catch(err) { message(err.message, 'profilePhotoMessage'); }
   };
-  el('profileRemove').onclick = async () => { if (!confirm('Remove your profile picture?')) return; try { await requestJson('/api/account/photo','DELETE');await load();message('Profile picture removed.'); } catch(err) { message(err.message); } };
+  el('profileRemove').onclick = async () => { if (!confirm('Remove your profile picture?')) return; try { await requestJson('/api/account/photo','DELETE');await load();message('Profile picture removed.', 'profilePhotoMessage'); } catch(err) { message(err.message, 'profilePhotoMessage'); } };
   el('changePasswordForm').onsubmit = async e => {
-    e.preventDefault();if(el('nextPassword').value!==el('confirmPassword').value){message('The new passwords do not match.');return;}
+    e.preventDefault();if(el('nextPassword').value!==el('confirmPassword').value){message('The new passwords do not match.', 'profilePasswordMessage');return;}
     const submit=e.submitter;submit.disabled=true;
     try { await requestJson('/api/account/password','POST',{current_password:el('currentPassword').value,new_password:el('nextPassword').value});e.target.reset();window.showSignIn('Password changed. Please sign in again.'); }
-    catch(err){message(err.message);} finally {submit.disabled=false;}
+    catch(err){message(err.message, 'profilePasswordMessage');} finally {submit.disabled=false;}
   };
+})();
+
+/* Confirm successful saves and removals, and greet the signed-in user. */
+(() => {
+  const status = document.createElement('div');
+  status.className = 'account-global-notice';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.hidden = true;
+  document.body.append(status);
+  const style = document.createElement('style');
+  style.textContent = `
+    .account-global-notice { position:fixed; top:18px; right:20px; z-index:3000; max-width:min(380px,calc(100vw - 40px)); padding:12px 16px; border-radius:9px; background:#173b2f; color:#fff; box-shadow:0 8px 24px rgba(0,0,0,.25); font-size:13px; line-height:1.4; }
+    .account-global-notice[hidden] { display:none !important; }
+    .account-welcome { margin:0 0 18px; color:var(--ls-ink,#142743); font-size:20px; font-weight:700; letter-spacing:-.02em; }
+    .account-welcome[hidden] { display:none !important; }
+  `;
+  document.head.append(style);
+  let timer;
+  function notify(text) {
+    clearTimeout(timer); status.textContent = text; status.hidden = false;
+    timer = setTimeout(() => { status.hidden = true; }, 3000);
+  }
+  const create = document.getElementById('create');
+  const welcome = document.createElement('p'); welcome.className = 'account-welcome'; welcome.hidden = true;
+  if (create) create.prepend(welcome);
+  const originalFetch = window.fetch.bind(window);
+  let welcomeGeneration = 0;
+  async function refreshWelcome() {
+    const generation = ++welcomeGeneration;
+    if (!productionState.user) { welcome.hidden = true; welcome.textContent = ''; return; }
+    try {
+      const response = await originalFetch('/api/account/profile', {credentials:'same-origin', cache:'no-store'});
+      if (!response.ok) return;
+      const data = await response.json();
+      if (generation !== welcomeGeneration || !productionState.user) return;
+      const name = typeof data.display_name === 'string' ? data.display_name.trim() : '';
+      welcome.textContent = name ? 'Welcome, ' + name : 'Welcome';
+      welcome.hidden = false;
+    } catch (_) { /* Keep the rest of the website usable if the profile is unavailable. */ }
+  }
+  const accountEmail = document.getElementById('accountEmail');
+  if (accountEmail) new MutationObserver(() => { refreshWelcome(); }).observe(accountEmail, {childList:true, characterData:true, subtree:true});
+  document.querySelectorAll('[data-page="create"]').forEach(button => button.addEventListener('click', refreshWelcome));
+  const oldSignIn = window.showSignIn;
+  if (typeof oldSignIn === 'function') window.showSignIn = function (...args) {
+    ++welcomeGeneration; welcome.hidden = true; welcome.textContent = '';
+    return oldSignIn.apply(this,args);
+  };
+  window.fetch = async function (input, init) {
+    const response = await originalFetch(input, init);
+    if (!response.ok) return response;
+    try {
+      const raw = typeof input === 'string' || input instanceof URL ? input : input.url;
+      const url = new URL(raw, window.location.href);
+      if (url.origin !== window.location.origin) return response;
+      const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      const path = url.pathname;
+      let text = '';
+      if (method === 'PUT' && path === '/api/account/profile') { text = 'Display name saved.'; refreshWelcome(); }
+      else if (method === 'PUT' && path === '/api/account/photo') text = 'Profile picture saved.';
+      else if (method === 'DELETE' && path === '/api/account/photo') text = 'Profile picture removed.';
+      else if (method === 'POST' && path === '/api/account/password') text = 'Password changed.';
+      else if (method === 'POST' && path === '/api/reference-proposals') text = 'Reference proposal saved.';
+      else if (method === 'DELETE' && /^\/api\/reference-proposals\/[^/]+$/.test(path)) text = 'Reference proposal removed.';
+      else if (method === 'DELETE' && /^\/api\/proposals\/[^/]+$/.test(path)) text = 'Proposal deleted.';
+      else if (method === 'PUT' && /^\/api\/(workspaces\/[^/]+\/members|proposals\/[^/]+\/shares)$/.test(path)) text = 'Access saved.';
+      else if (method === 'DELETE' && /^\/api\/(workspaces\/[^/]+\/members|proposals\/[^/]+\/shares)\/[^/]+$/.test(path)) text = 'Access removed.';
+      else if (method === 'POST' && path === '/api/workspaces') text = 'Workspace created.';
+      else if (method === 'POST' && /^\/api\/proposals\/[^/]+\/approve$/.test(path)) text = 'Proposal approved.';
+      else if (method === 'POST' && /^\/api\/proposals\/[^/]+\/restore-version$/.test(path)) text = 'Version restored.';
+      if (text) notify(text);
+    } catch (_) { /* Notifications must never interfere with the request. */ }
+    return response;
+  };
+  refreshWelcome();
 })();

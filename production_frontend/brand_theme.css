@@ -104,3 +104,24 @@ html[data-theme="dark"] .editable-hint {
   background: #28282d;
   color: #dedee3;
 }
+/* Fix proposal references in dark mode. */
+html[data-theme="dark"] .reference-picker {
+  background: #242428 !important;
+  border-color: #45454b !important;
+  color: #f0f0f2;
+}
+
+html[data-theme="dark"] .reference-picker h3,
+html[data-theme="dark"] .reference-picker label,
+html[data-theme="dark"] .reference-picker .check-row {
+  color: #f0f0f2;
+}
+
+html[data-theme="dark"] .reference-picker .small,
+html[data-theme="dark"] .reference-picker .footnote {
+  color: #c4c4cc;
+}
+
+html[data-theme="dark"] .reference-picker #openReferences {
+  color: #a9c2ff !important;
+}

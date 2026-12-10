@@ -44,3 +44,63 @@ html[data-theme=dark] .proposal-preview{color:#1a3444}
 html[data-theme=dark] .proposal-preview h1,html[data-theme=dark] .proposal-preview h2,html[data-theme=dark] .proposal-preview h3,html[data-theme=dark] .proposal-preview strong{color:inherit}
 @media(max-width:900px){.ls-theme-toggle{justify-content:center;font-size:0}.ls-theme-toggle span:last-child{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Neutral charcoal dark mode */
+html[data-theme="dark"] {
+  --ls-page: #0c0c0e;
+  --ls-surface: #19191c;
+  --ls-input: #101012;
+  --ls-ink: #f0f0f2;
+  --ls-muted: #b3b3bc;
+  --ls-border: #39393f;
+  --ls-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+  --ls-blue: #a7bcf0;
+  --ls-strong: #f0f0f2;
+}
+
+html[data-theme="dark"] .sidebar {
+  background: linear-gradient(165deg, #0c0c0e, #1a1a1e);
+  border-right: 1px solid #333338;
+}
+
+html[data-theme="dark"] .auth-screen {
+  background: #101012;
+}
+
+html[data-theme="dark"] .badge,
+html[data-theme="dark"] .chip {
+  background: #303036;
+  color: #e4e4e9;
+}
+
+html[data-theme="dark"] .editor-toolbar,
+html[data-theme="dark"] .tabs,
+html[data-theme="dark"] .filebox {
+  background: #222226;
+  border-color: var(--ls-border);
+  color: var(--ls-ink);
+}
+
+html[data-theme="dark"] .editor-toolbar button {
+  background: #19191c;
+  border-color: #45454c;
+  color: #f0f0f2;
+}
+
+html[data-theme="dark"] .editor-toolbar .tool-label,
+html[data-theme="dark"] .tab-tip,
+html[data-theme="dark"] .variable-item div,
+html[data-theme="dark"] .list-row small {
+  color: #bdbdc5;
+}
+
+html[data-theme="dark"] .variable-item strong,
+html[data-theme="dark"] .review-item strong {
+  color: #e2e2e8;
+}
+
+html[data-theme="dark"] .note,
+html[data-theme="dark"] .reference-note,
+html[data-theme="dark"] .editable-hint {
+  background: #28282d;
+  color: #dedee3;
+}

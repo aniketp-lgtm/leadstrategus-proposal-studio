@@ -20,6 +20,7 @@ from file_api import FileStore
 from generation_providers import ClaudeProvider,SerpProvider
 from staging_app import create_staging_app
 from request_limits import RequestLimitMiddleware
+from account_settings import AccountStore, make_account_settings_router
 
 ROOT=Path(__file__).resolve().parent
 FRONTEND=ROOT.parent/'production_frontend'
@@ -65,6 +66,7 @@ def create_application(settings, *, connect=None, sender=None, claude=None, rese
  if research is None:research=SerpProvider(settings.serp_key)
  runner=(runner_factory or JobRunner)(jobs,reference,claude,research,output_tokens=settings.output_tokens)
  app=create_staging_app(auth,workspace,limiter,reference,jobs,runner,pdf_converter,files)
+ app.include_router(make_account_settings_router(auth,limiter,AccountStore(connect)))
  app.add_middleware(RequestLimitMiddleware)
  app.state.job_runner=runner
  allowed=settings.app_url.rstrip('/')
@@ -85,6 +87,6 @@ def create_application(settings, *, connect=None, sender=None, claude=None, rese
  def index():return FileResponse(FRONTEND/'index.html')
  @app.get('/{asset}',include_in_schema=False)
  def asset(asset:str):
-  if asset not in {'app.js','production_shell.js','style.css','brand_theme.css','brand_theme.js','logo.jpg','symbol.png'}:return JSONResponse({'detail':'Not found.'},status_code=404)
+  if asset not in {'app.js','production_shell.js','style.css','brand_theme.css','brand_theme.js','account_settings.js','logo.jpg','symbol.png'}:return JSONResponse({'detail':'Not found.'},status_code=404)
   return FileResponse(FRONTEND/asset)
  return app

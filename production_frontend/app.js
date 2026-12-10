@@ -727,7 +727,24 @@ if($('testKeys') && $('keyTestResults')){
 
   // Save only if the database still matches the version this editor opened.
   const sync = { id:null, base:'', timer:null, inflight:null, conflict:false };
-  function showSave(message, type='') {saveStatus.className='ux-status'+(type?' ux-'+type:'');saveStatus.textContent=message;}
+  let saveNoticeTimer = null;
+
+function showSave(message, type = '') {
+  clearTimeout(saveNoticeTimer);
+
+  saveStatus.className = 'ux-status' + (type ? ' ux-' + type : '');
+  saveStatus.textContent = message;
+  saveStatus.hidden = false;
+
+  const isSuccess =
+    /^(Saved\.|All changes autosaved\.|Approved and saved\.)$/.test(message);
+
+  if (type !== 'error' && isSuccess) {
+    saveNoticeTimer = setTimeout(() => {
+      saveStatus.hidden = true;
+    }, 2500);
+  }
+}
   function resetSync(p) {clearTimeout(sync.timer);sync.id=p.id;sync.base=p.body;sync.conflict=false;sync.inflight=null;showSave('Saved.');}
   const oldOpen = openProposal;
   openProposal=function(p){oldOpen(p);resetSync(p);refreshAll();};

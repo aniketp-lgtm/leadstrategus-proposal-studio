@@ -4,3 +4,29 @@ select{width:100%;border:1px solid #d9e3df;border-radius:8px;background:#fff;col
 .auth-screen{position:fixed;inset:0;z-index:2000;background:#edf5f0;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}.auth-screen[hidden]{display:none}.auth-card{width:min(440px,100%);background:#fff;border:1px solid #dbe8e1;border-radius:16px;padding:32px;box-shadow:0 14px 50px #173d2a14}.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}.auth-card h1{font-size:26px;margin:6px 0}.auth-card form{margin-top:18px}.auth-card form button{margin-top:18px}.auth-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:20px}.auth-links button{border:0;background:none;color:#176e63;padding:0;cursor:pointer;font-size:13px;text-decoration:underline}.auth-message{font-size:13px;white-space:pre-wrap;color:#6b4633;min-height:20px}.workspace-picker{padding:0 12px 18px}.workspace-picker label{display:block;font-size:11px;color:#a6c6b9;margin:4px 0}.workspace-picker select{width:100%;font-size:12px;padding:8px}.workspace-picker button{width:100%;font-size:11px;margin-top:7px;padding:8px}.share-dialog{border:1px solid #dce6e2;border-radius:14px;max-width:500px;width:calc(100% - 32px);box-shadow:0 15px 60px #0003}.share-dialog::backdrop{background:#122d30aa}.share-dialog .share-top{display:flex;justify-content:space-between;align-items:center}.share-dialog .share-top h3{margin:0}.share-dialog form:not(.share-top) button{margin-top:12px}.share-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #e7efea;padding:10px 0;font-size:13px}.sidebar-bottom .local{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.sidebar-bottom .local #accountEmail{overflow-wrap:anywhere}.sidebar-bottom .local #logout{padding-left:0}
 
 .brand-symbol{display:block;flex:none;object-fit:contain;background:#fff;width:40px;height:40px;padding:2px}.proposal-preview .preview-logo{width:160px;max-width:100%;height:auto}
+/* Align saved proposal actions across rows. */
+#proposalList .list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 125px 80px;
+  align-items: center;
+  gap: 12px;
+}
+
+#proposalList .list-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#proposalList .list-row > button {
+  width: 100%;
+}
+
+@media (max-width: 560px) {
+  #proposalList .list-row {
+    grid-template-columns: 125px 80px;
+  }
+
+  #proposalList .list-row > div {
+    grid-column: 1 / -1;
+  }
+}

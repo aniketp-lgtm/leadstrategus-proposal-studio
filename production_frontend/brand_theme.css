@@ -1,0 +1,46 @@
+/* LeadStrategus theme: a quiet, document-first workspace. */
+:root{color-scheme:light;--ls-page:#f3f5f9;--ls-surface:#fff;--ls-ink:#142743;--ls-muted:#617089;--ls-border:#dbe1eb;--ls-shadow:0 12px 34px rgba(18,36,69,.06);--ls-blue:#254d9f;--ls-strong:#142d5b;--ls-input:#fff}
+body{background:var(--ls-page);color:var(--ls-ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
+.sidebar{background:linear-gradient(166deg,#101d38 0%,#122c58 70%,#173b76 100%);box-shadow:8px 0 28px rgba(11,24,50,.08)}
+.brand{padding-bottom:24px;border-bottom:1px solid rgba(255,255,255,.12)}
+.brand .mark{background:#fff;box-shadow:0 5px 16px rgba(0,0,0,.18)}
+.nav-label,.sidebar .workspace-picker label{color:#a9bad5}
+.sidebar .nav{border:1px solid transparent;border-radius:9px;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.sidebar .nav:hover{background:rgba(255,255,255,.08)}
+.sidebar .nav.active{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.14);box-shadow:inset 3px 0 #e44d58;color:#fff}
+.topbar{background:var(--ls-surface);border-color:var(--ls-border)}
+.eyebrow,.step,.overline{color:var(--ls-blue)}
+.card,.settings-card,.auth-card,.share-dialog{background:var(--ls-surface);border-color:var(--ls-border);box-shadow:var(--ls-shadow);color:var(--ls-ink)}
+.card{border-radius:12px}
+h1,h2,h3,strong,label{color:inherit}
+.small,.footnote,.muted,.note,.review-item,.filenames{color:var(--ls-muted)}
+.badge,.chip{background:#e9eef8;color:#304f87}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select{background:var(--ls-input);border-color:var(--ls-border);color:var(--ls-ink)}
+input:focus,textarea:focus,select:focus{outline:2px solid #799bd5;outline-offset:1px}
+button.primary{background:#244a91;border-color:#244a91;color:#fff;transition:background .18s,transform .18s,box-shadow .18s}
+button.primary:hover:not(:disabled){background:#193a78;box-shadow:0 6px 16px rgba(36,74,145,.2);transform:translateY(-1px)}
+button.secondary,.share-dialog button.secondary{background:var(--ls-surface);border:1px solid var(--ls-border);color:var(--ls-ink)}
+button.secondary:hover:not(:disabled){border-color:#8198bd;background:rgba(84,117,174,.08)}
+.tabs,.list-row,.review-item{border-color:var(--ls-border)}
+.tab.active{color:var(--ls-blue);border-color:var(--ls-blue)}
+.auth-screen{background:radial-gradient(circle at 20% 20%,#dae4f4 0,transparent 42%),#edf1f8}
+.share-row{border-color:var(--ls-border)}
+.ls-theme-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;margin:12px 0;padding:11px 12px;color:#e1e8f5;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:9px;cursor:pointer;font:inherit}
+.ls-theme-toggle:hover{background:rgba(255,255,255,.13)}
+.ls-theme-toggle:focus-visible{outline:2px solid #cadcff;outline-offset:2px}
+.page.active{animation:ls-enter .22s ease-out}
+@keyframes ls-enter{from{opacity:.75;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+html[data-theme=dark]{color-scheme:dark;--ls-page:#101828;--ls-surface:#18243a;--ls-ink:#e8eef9;--ls-muted:#a8b6cb;--ls-border:#34425a;--ls-shadow:0 12px 34px rgba(0,0,0,.15);--ls-blue:#a9c4ff;--ls-strong:#d8e4ff;--ls-input:#111d30}
+html[data-theme=dark] .auth-screen{background:radial-gradient(circle at 20% 20%,#24395d,transparent 45%),#101828}
+html[data-theme=dark] .badge,html[data-theme=dark] .chip{background:#263957;color:#d4e2ff}
+html[data-theme=dark] .editor-toolbar,html[data-theme=dark] .tabs,html[data-theme=dark] .filebox{background:#202e46;border-color:var(--ls-border);color:var(--ls-ink)}
+html[data-theme=dark] .editor-toolbar button{background:#18243a;border-color:#42516a;color:#e8eef9}
+html[data-theme=dark] .editor-toolbar .tool-label,html[data-theme=dark] .tab-tip{color:#b8c8df}
+html[data-theme=dark] .variable-item strong,html[data-theme=dark] .review-item strong{color:#c8d8f4}
+html[data-theme=dark] .variable-item div{color:#b6c4d6}
+html[data-theme=dark] .list-row small{color:#acbad0}
+html[data-theme=dark] .note,html[data-theme=dark] .reference-note,html[data-theme=dark] .editable-hint{background:#24344c;color:#d0dcee}
+html[data-theme=dark] .proposal-preview{color:#1a3444}
+html[data-theme=dark] .proposal-preview h1,html[data-theme=dark] .proposal-preview h2,html[data-theme=dark] .proposal-preview h3,html[data-theme=dark] .proposal-preview strong{color:inherit}
+@media(max-width:900px){.ls-theme-toggle{justify-content:center;font-size:0}.ls-theme-toggle span:last-child{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

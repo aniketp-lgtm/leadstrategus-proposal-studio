@@ -961,3 +961,89 @@ function showSave(message, type = '') {
         }
       }).observe(panel, { childList: true });
     })();
+// Organise the existing proposal toolbar and show active text formatting.
+// Append this block once at the end of app.js.
+(() => {
+  const preview = document.getElementById('preview');
+  if (!preview || preview.dataset.toolbarPolishInstalled === 'true') return;
+  preview.dataset.toolbarPolishInstalled = 'true';
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #editor .editor-toolbar { align-items: flex-start; gap: 10px 14px; }
+    #editor .editor-toolbar .ls-toolbar-group { display: flex; flex-direction: column; gap: 5px; }
+    #editor .editor-toolbar .ls-toolbar-group-label { color: var(--ls-muted, #617089); font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+    #editor .editor-toolbar .ls-toolbar-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+    #editor .editor-toolbar button[aria-pressed="true"] { background: #d8e6ff; border-color: #365e9e; color: #142d5b; }
+    html[data-theme="dark"] #editor .editor-toolbar button[aria-pressed="true"] { background: #385276; border-color: #a7c7ff; color: #fff; }
+    #editor .editor-toolbar button:focus-visible, #editor .editor-toolbar select:focus-visible { outline: 2px solid #5881c6; outline-offset: 2px; }
+    #editor .editor-toolbar .tool-label { flex-basis: 100%; }
+  `;
+  document.head.append(style);
+
+  const definitions = [
+    ['History', ['Undo (Ctrl+Z)', 'Redo (Ctrl+Y)']],
+    ['Font', ['Font family', 'Font size']],
+    ['Text', ['Bold', 'Italic', 'Underline']],
+    ['Paragraph', ['Paragraph style', 'Bulleted list', 'Numbered list']],
+    ['Insert', ['Insert link', 'Insert a two-column table']]
+  ];
+  const commands = { Bold: 'bold', Italic: 'italic', Underline: 'underline' };
+
+  function updateFormatting() {
+    const toolbar = preview.querySelector('.editor-toolbar');
+    const editable = preview.querySelector('.editable-proposal');
+    if (!toolbar || !editable) return;
+    const selection = window.getSelection();
+    const inEditor = Boolean(selection && selection.rangeCount &&
+      editable.contains(selection.anchorNode) && editable.contains(selection.focusNode));
+    for (const [label, command] of Object.entries(commands)) {
+      const button = toolbar.querySelector(`button[aria-label="${label}"]`);
+      if (!button) continue;
+      let active = false;
+      if (inEditor && typeof document.queryCommandState === 'function') {
+        try { active = Boolean(document.queryCommandState(command)); } catch (_) {}
+      }
+      button.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  function organiseToolbar() {
+    const bar = preview.querySelector('.editor-toolbar');
+    if (!bar || bar.dataset.toolbarPolished === 'true') return;
+    const controls = new Map();
+    for (const node of bar.querySelectorAll('button[aria-label], select[aria-label]')) {
+      controls.set(node.getAttribute('aria-label'), node);
+    }
+    // Leave an unfamiliar toolbar unchanged rather than moving the wrong controls.
+    if (!definitions.every(([, names]) => names.every(name => controls.has(name)))) return;
+    bar.dataset.toolbarPolished = 'true';
+    const hint = bar.querySelector('.tool-label');
+    for (const [label, names] of definitions) {
+      const group = document.createElement('div');
+      group.className = 'ls-toolbar-group';
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', label);
+      const caption = document.createElement('span');
+      caption.className = 'ls-toolbar-group-label';
+      caption.setAttribute('aria-hidden', 'true');
+      caption.textContent = label;
+      const row = document.createElement('div');
+      row.className = 'ls-toolbar-controls';
+      for (const name of names) {
+        const control = controls.get(name);
+        if (!control.title) control.title = name;
+        row.append(control);
+      }
+      group.append(caption, row);
+      bar.append(group);
+    }
+    if (hint) bar.append(hint);
+    bar.addEventListener('click', updateFormatting);
+    updateFormatting();
+  }
+
+  document.addEventListener('selectionchange', updateFormatting);
+  new MutationObserver(organiseToolbar).observe(preview, { childList: true });
+  organiseToolbar();
+})();

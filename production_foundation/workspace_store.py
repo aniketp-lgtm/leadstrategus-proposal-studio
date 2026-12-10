@@ -69,6 +69,19 @@ class WorkspaceStore:
                 WHERE p.id=%s AND (m.user_id IS NOT NULL OR s.user_id IS NOT NULL)''',(user_id,user_id,proposal_id)).fetchone()
             return dict(row) if row else None
 
+    def delete_proposal(self,user_id,proposal_id):
+        # Lock the proposal while checking access and removing dependent records.
+        with self.connect() as c:
+            row=c.execute('''SELECT p.id FROM proposals p JOIN workspace_members m ON m.workspace_id=p.workspace_id
+                WHERE p.id=%s AND m.user_id=%s AND m.role='owner' FOR UPDATE''',(proposal_id,user_id)).fetchone()
+            if not row:return 'not_found'
+            active=c.execute("SELECT id FROM jobs WHERE proposal_id=%s AND status IN ('queued','running','awaiting_review') LIMIT 1",(proposal_id,)).fetchone()
+            if active:return 'active'
+            c.execute('DELETE FROM jobs WHERE proposal_id=%s',(proposal_id,))
+            c.execute('DELETE FROM uploaded_files WHERE proposal_id=%s',(proposal_id,))
+            c.execute('DELETE FROM proposals WHERE id=%s',(proposal_id,))
+            return 'deleted'
+
     def list_shares(self,user_id,proposal_id):
         with self.connect() as c:
             owner=c.execute('''SELECT 1 FROM proposals p JOIN workspace_members m ON m.workspace_id=p.workspace_id

@@ -8,7 +8,7 @@
       <header class="account-section-heading"><h3 id="accountProfileTitle">Profile</h3><p>Your display name and picture are stored in your account.</p></header>
       <div class="account-photo-area"><img id="accountPhoto" alt="Your profile picture" hidden></div>
       <form id="profileNameForm" class="account-form"><div class="account-field"><label for="profileName">Display name</label><input id="profileName" maxlength="100" autocomplete="name"></div><div class="account-actions"><button class="secondary" type="submit">Save name</button></div></form>
-      <div class="account-field account-picture"><label for="profilePhoto">Profile picture</label><p class="account-help">JPEG, PNG or WebP · maximum 1 MB</p><input type="file" id="profilePhoto" accept="image/jpeg,image/png,image/webp"><div class="account-actions"><button class="secondary" type="button" id="profileUpload">Upload picture</button><button class="secondary" type="button" id="profileRemove">Remove picture</button></div></div>
+      <div class="account-field account-picture"><label for="profilePhoto">Profile picture</label><p class="account-help">JPEG, PNG or WebP · maximum 1 MB</p><input type="file" id="profilePhoto" accept="image/jpeg,image/png,image/webp" hidden><div class="account-actions"><button class="secondary" type="button" id="profileUpload">Upload picture</button><button class="secondary" type="button" id="profileRemove">Remove picture</button></div></div>
     </section>
     <section class="account-section" aria-labelledby="accountPasswordTitle">
       <header class="account-section-heading"><h3 id="accountPasswordTitle">Change password</h3><p>Changing your password signs you out on all devices.</p></header>
@@ -28,7 +28,8 @@
     #settings .account-field input:not([type=file]) { width: 100%; min-height: 44px; }
     #settings .account-field .account-help { margin-top: 6px; }
     #settings .account-picture { margin-top: 28px; }
-    #settings .account-picture > input { display: block; max-width: 100%; margin: 14px 0; color: inherit; }
+    #settings .account-picture > input:not([hidden]) { display: block; max-width: 100%; margin: 14px 0; color: inherit; }
+    #settings .account-picture .account-actions { margin-top: 14px; }
     #settings .account-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     #settings .account-actions button { margin: 0; }
     #settings .account-photo-area img { width: 80px; height: 80px; object-fit: cover; border-radius: 50%; margin: 0 0 20px; }
@@ -67,13 +68,38 @@
   document.querySelectorAll('[data-page="settings"]').forEach(button => button.addEventListener('click', load));
   if (accountEmail) new MutationObserver(() => { if (accountEmail.textContent.includes('@')) load(); }).observe(accountEmail, {childList:true,characterData:true,subtree:true});
   el('profileNameForm').onsubmit = async e => { e.preventDefault(); try { await requestJson('/api/account/profile','PUT',{display_name:el('profileName').value}); message('Display name saved.', 'profileNameMessage'); } catch(err) { message(err.message, 'profileNameMessage'); } };
-  el('profileUpload').onclick = async () => {
-    const file=el('profilePhoto').files[0];
-    if (!file || file.size > 1024*1024) { message('Choose an image that is no larger than 1 MB.', 'profilePhotoMessage'); return; }
+  el('profileUpload').onclick = () => {
+    message('', 'profilePhotoMessage');
+    el('profilePhoto').click();
+  };
+  el('profilePhoto').onchange = async () => {
+    const input = el('profilePhoto');
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 1024 * 1024) {
+      message('Choose an image that is no larger than 1 MB.', 'profilePhotoMessage');
+      input.value = '';
+      return;
+    }
+    const button = el('profileUpload');
+    button.disabled = true;
+    message('Uploading picture...', 'profilePhotoMessage');
     try {
-      const encoded=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('Could not read the image.'));reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.readAsDataURL(file);});
-      await requestJson('/api/account/photo','PUT',{image_base64:encoded});el('profilePhoto').value='';await load();message('Profile picture saved.', 'profilePhotoMessage');
-    } catch(err) { message(err.message, 'profilePhotoMessage'); }
+      const encoded = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read the image.'));
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.readAsDataURL(file);
+      });
+      await requestJson('/api/account/photo', 'PUT', {image_base64: encoded});
+      await load();
+      message('Profile picture saved.', 'profilePhotoMessage');
+    } catch (err) {
+      message(err.message, 'profilePhotoMessage');
+    } finally {
+      input.value = '';
+      button.disabled = false;
+    }
   };
   el('profileRemove').onclick = async () => { if (!confirm('Remove your profile picture?')) return; try { await requestJson('/api/account/photo','DELETE');await load();message('Profile picture removed.', 'profilePhotoMessage'); } catch(err) { message(err.message, 'profilePhotoMessage'); } };
   el('changePasswordForm').onsubmit = async e => {

@@ -7,6 +7,7 @@ store; no network is contacted by the tests.
 import json
 from typing import Any, TypedDict
 from collections import deque
+from generation_providers import SerpApiError
 from draft_prompt import make_draft_prompt
 from reference_store import CATEGORIES
 
@@ -78,7 +79,12 @@ def build_nodes(service,reference_store,research_provider,progress=lambda *_:Non
             for q in queries[:3]:
                 if not isinstance(q,str) or not q.strip():continue
                 try:items.append(research_provider.search(q[:500]))
-                except Exception:warnings.append('A SerpApi search failed. Check the key and provider account; review this proposal without that result.')
+                except SerpApiError as exc:
+                    message=str(exc)+' Review this proposal without the failed research result.'
+                    if message not in warnings:warnings.append(message)
+                except Exception:
+                    message='A SerpApi search failed unexpectedly. Review this proposal without that result.'
+                    if message not in warnings:warnings.append(message)
             if not queries:warnings.append('No public research gaps were identified.')
         else:warnings.append('Web research was switched off for this draft.')
         if items and not any(x.get('sources') for x in items):warnings.append('Research returned no source links; treat it as unverified.')

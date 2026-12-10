@@ -1,0 +1,77 @@
+(() => {
+  const card = document.querySelector('#settings .settings-card');
+  if (!card) return;
+  const box = document.createElement('div');
+  box.className = 'account-settings-controls';
+  box.innerHTML = `
+    <section class="account-section" aria-labelledby="accountProfileTitle">
+      <header class="account-section-heading"><h3 id="accountProfileTitle">Profile</h3><p>Your display name and picture are stored in your account.</p></header>
+      <div class="account-photo-area"><img id="accountPhoto" alt="Your profile picture" hidden></div>
+      <form id="profileNameForm" class="account-form"><div class="account-field"><label for="profileName">Display name</label><input id="profileName" maxlength="100" autocomplete="name"></div><div class="account-actions"><button class="secondary" type="submit">Save name</button></div></form>
+      <div class="account-field account-picture"><label for="profilePhoto">Profile picture</label><p class="account-help">JPEG, PNG or WebP · maximum 1 MB</p><input type="file" id="profilePhoto" accept="image/jpeg,image/png,image/webp"><div class="account-actions"><button class="secondary" type="button" id="profileUpload">Upload picture</button><button class="secondary" type="button" id="profileRemove">Remove picture</button></div></div>
+    </section>
+    <section class="account-section" aria-labelledby="accountPasswordTitle">
+      <header class="account-section-heading"><h3 id="accountPasswordTitle">Change password</h3><p>Changing your password signs you out on all devices.</p></header>
+      <form id="changePasswordForm" class="account-form"><div class="account-field"><label for="currentPassword">Current password</label><input id="currentPassword" type="password" autocomplete="current-password" required></div><div class="account-field"><label for="nextPassword">New password</label><input id="nextPassword" type="password" minlength="8" autocomplete="new-password" required aria-describedby="passwordHelp"><p id="passwordHelp" class="account-help">Use at least 8 characters.</p></div><div class="account-field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="account-actions"><button class="primary" type="submit">Change password</button></div></form>
+    </section><p id="profileMessage" role="status" class="account-message"></p>`;
+  const accountStyles = document.createElement('style');
+  accountStyles.textContent = `
+    #settings .settings-card { max-width: 720px; }
+    #settings .account-section { padding: 28px 0; border-top: 1px solid var(--ls-border, #dce6e2); }
+    #settings .account-section:first-child { margin-top: 22px; }
+    #settings .account-section-heading { margin-bottom: 22px; }
+    #settings .account-section-heading h3 { margin: 0 0 8px; font-size: 17px; }
+    #settings .account-section-heading p, #settings .account-help { margin: 0; color: var(--ls-muted, #70838b); font-size: 12px; line-height: 1.55; }
+    #settings .account-form { display: grid; gap: 18px; max-width: 600px; }
+    #settings .account-field { min-width: 0; }
+    #settings .account-field label { display: block; margin: 0 0 8px; }
+    #settings .account-field input:not([type=file]) { width: 100%; min-height: 44px; }
+    #settings .account-field .account-help { margin-top: 6px; }
+    #settings .account-picture { margin-top: 28px; }
+    #settings .account-picture > input { display: block; max-width: 100%; margin: 14px 0; color: inherit; }
+    #settings .account-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    #settings .account-actions button { margin: 0; }
+    #settings .account-photo-area img { width: 80px; height: 80px; object-fit: cover; border-radius: 50%; margin: 0 0 20px; }
+    #settings .account-photo-area img[hidden] { display: none; }
+    #settings .account-message:not(:empty) { margin: 12px 0 0; color: var(--ls-muted, #526b72); font-size: 13px; }
+    @media (max-width: 560px) { #settings .account-section { padding: 22px 0; } #settings .account-actions button { flex: 1 1 auto; } }
+  `;
+  document.head.append(accountStyles);
+  card.append(box);
+  const el = id => document.getElementById(id);
+  const message = text => { el('profileMessage').textContent = text; };
+  const accountEmail = el('accountEmail');
+  const sidebarPhoto = document.createElement('img');
+  sidebarPhoto.alt = 'Your profile picture'; sidebarPhoto.hidden = true;
+  sidebarPhoto.style.cssText = 'width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px';
+  if (accountEmail) accountEmail.before(sidebarPhoto);
+  async function load() {
+    try {
+      const data = await requestJson('/api/account/profile');
+      el('profileName').value = data.display_name || '';
+      const image = el('accountPhoto'); image.hidden = !data.has_photo;
+      if (data.has_photo) image.src = '/api/account/photo?t=' + Date.now();
+      else image.removeAttribute('src');
+      sidebarPhoto.hidden = !data.has_photo;
+      if (data.has_photo) sidebarPhoto.src = image.src; else sidebarPhoto.removeAttribute('src');
+    } catch (err) { message(err.message); }
+  }
+  document.querySelectorAll('[data-page="settings"]').forEach(button => button.addEventListener('click', load));
+  if (accountEmail) new MutationObserver(() => { if (accountEmail.textContent.includes('@')) load(); }).observe(accountEmail, {childList:true,characterData:true,subtree:true});
+  el('profileNameForm').onsubmit = async e => { e.preventDefault(); try { await requestJson('/api/account/profile','PUT',{display_name:el('profileName').value}); message('Display name saved.'); } catch(err) { message(err.message); } };
+  el('profileUpload').onclick = async () => {
+    const file=el('profilePhoto').files[0];
+    if (!file || file.size > 1024*1024) { message('Choose an image that is no larger than 1 MB.'); return; }
+    try {
+      const encoded=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('Could not read the image.'));reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.readAsDataURL(file);});
+      await requestJson('/api/account/photo','PUT',{image_base64:encoded});el('profilePhoto').value='';await load();message('Profile picture saved.');
+    } catch(err) { message(err.message); }
+  };
+  el('profileRemove').onclick = async () => { if (!confirm('Remove your profile picture?')) return; try { await requestJson('/api/account/photo','DELETE');await load();message('Profile picture removed.'); } catch(err) { message(err.message); } };
+  el('changePasswordForm').onsubmit = async e => {
+    e.preventDefault();if(el('nextPassword').value!==el('confirmPassword').value){message('The new passwords do not match.');return;}
+    const submit=e.submitter;submit.disabled=true;
+    try { await requestJson('/api/account/password','POST',{current_password:el('currentPassword').value,new_password:el('nextPassword').value});e.target.reset();window.showSignIn('Password changed. Please sign in again.'); }
+    catch(err){message(err.message);} finally {submit.disabled=false;}
+  };
+})();

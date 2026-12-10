@@ -98,11 +98,81 @@
   const dlg=document.createElement('dialog');dlg.className='share-dialog';dlg.innerHTML=`<form method="dialog" class="share-top"><h3 id="shareTitle">Manage access</h3><button class="secondary" aria-label="Close">×</button></form><p class="small" id="shareHelp"></p><form id="shareForm"><label for="shareEmail">Company email</label><input id="shareEmail" type="email" required placeholder="colleague@leadstrategus.com"><label for="shareRole">Access</label><select id="shareRole"><option value="viewer">Viewer</option><option value="editor">Editor</option></select><button class="primary" type="submit">Share</button></form><p id="shareMessage" class="small" role="status"></p><div id="shareList"></div>`;document.body.append(dlg);
  let shareScope=null;
  async function drawShares(){
-  const data=await requestJson(shareScope.path);const rows=data.members||data.shares||[];field('shareList').replaceChildren();
-  for(const member of rows){const row=document.createElement('div');row.className='share-row';const info=document.createElement('span');info.textContent=member.email+' · '+member.role;row.append(info);
-   if(member.role!=='owner'){const remove=document.createElement('button');remove.className='secondary';remove.type='button';remove.textContent='Remove';remove.onclick=async()=>{try{await requestJson(shareScope.path+'/'+encodeURIComponent(member.id),'DELETE');await drawShares()}catch(err){field('shareMessage').textContent=err.message}};row.append(remove)}
-   field('shareList').append(row);}
- }
+  const data = await requestJson(shareScope.path);
+  const rows = data.members || data.shares || [];
+
+  field('shareList').replaceChildren();
+
+  for (const member of rows) {
+    const row = document.createElement('div');
+    row.className = 'share-row';
+
+    const info = document.createElement('span');
+    info.textContent = member.email;
+    row.append(info);
+
+    if (member.role === 'owner') {
+      const label = document.createElement('span');
+      label.textContent = 'Owner';
+      row.append(label);
+    } else {
+      const role = document.createElement('select');
+      role.className = 'share-role-select';
+      role.setAttribute('aria-label', 'Access for ' + member.email);
+
+      for (const value of ['viewer', 'editor']) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value === 'viewer' ? 'Viewer' : 'Editor';
+        role.append(option);
+      }
+
+      role.value = member.role;
+
+      role.onchange = async () => {
+        const previous = member.role;
+        role.disabled = true;
+        field('shareMessage').textContent = 'Updating access...';
+
+        try {
+          await requestJson(shareScope.path, 'PUT', {
+            email: member.email,
+            role: role.value
+          });
+
+          field('shareMessage').textContent = 'Access updated.';
+          await drawShares();
+        } catch (err) {
+          role.value = previous;
+          field('shareMessage').textContent = err.message;
+        } finally {
+          role.disabled = false;
+        }
+      };
+
+      const remove = document.createElement('button');
+      remove.className = 'secondary';
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+
+      remove.onclick = async () => {
+        try {
+          await requestJson(
+            shareScope.path + '/' + encodeURIComponent(member.id),
+            'DELETE'
+          );
+          await drawShares();
+        } catch (err) {
+          field('shareMessage').textContent = err.message;
+        }
+      };
+
+      row.append(role, remove);
+    }
+
+    field('shareList').append(row);
+  }
+}
  async function showShare(scope){
   if(scope==='workspace'){const w=selectedWorkspace();if(!w||w.role!=='owner')return;shareScope={path:'/api/workspaces/'+encodeURIComponent(w.id)+'/members'};field('shareTitle').textContent='Share workspace';field('shareHelp').textContent='Members can see every proposal in this workspace.';}
   else{if(!current||current.role!=='owner')return;shareScope={path:'/api/proposals/'+encodeURIComponent(current.id)+'/shares'};field('shareTitle').textContent='Share proposal';field('shareHelp').textContent='Only this proposal and its attached files are shared; workspace access is separate.';}

@@ -210,3 +210,41 @@ html[data-theme="dark"] #editor .review-panel .confirm-link:focus-visible {
   outline: 2px solid #f0ca75;
   outline-offset: 2px;
 }
+/* Subtle motion on the proposal creation page. */
+@media (prefers-reduced-motion: no-preference) {
+  #create.page.active .two-col > .card,
+  #create.page.active .side-stack > .card {
+    animation: ls-create-card-enter 280ms ease-out both;
+  }
+  #create.page.active .side-stack > .card:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  #create .filebox {
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+  #create .filebox:hover,
+  #create .filebox:focus-within {
+    box-shadow: 0 0 0 3px rgba(103, 139, 202, .14);
+  }
+  #create .ls-file-row {
+    animation: ls-create-file-enter 180ms ease-out both;
+  }
+  #create #generate:not(:disabled):active {
+    transform: translateY(1px) scale(.99);
+  }
+  .ls-create-popup:not([hidden]) {
+    animation: ls-create-popup-enter 180ms ease-out both;
+  }
+}
+@keyframes ls-create-card-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ls-create-file-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ls-create-popup-enter {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}

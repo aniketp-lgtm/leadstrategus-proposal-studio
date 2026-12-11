@@ -715,3 +715,42 @@ html.ls-gl .spinner { display: none; }
 .share-row button { padding: 8px 14px; font-size: 12.5px; }
 #shareList { margin-top: 18px; }
 #shareMessage { margin: 12px 0 0; min-height: 1.4em; color: var(--sage-ink); font-weight: 500; }
+
+/* ---------- On-page confirm / prompt dialogs (replace the browser's own boxes) ---------- */
+.ls-dialog {
+  width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 32px);
+  padding: 0; border: 1px solid var(--line); border-radius: 22px;
+  background: var(--surface); color: var(--ink);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .6);
+  overflow: hidden;
+}
+.ls-dialog[open] { display: flex; }
+.ls-dialog::backdrop { background: color-mix(in srgb, #0b0b0d 55%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.ls-dialog form { display: flex; flex-direction: column; min-height: 0; width: 100%; padding: clamp(22px, 3vw, 32px); }
+.ls-dialog .step { margin-bottom: 10px; }
+.ls-dialog h3 { font-size: 26px; line-height: 1.15; margin: 0 0 14px; }
+.ls-dialog-danger .step { color: var(--coral-ink); }
+.ls-dialog-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); overflow-wrap: anywhere; }
+.ls-dialog-body p { margin: 0 0 12px; white-space: pre-wrap; }
+.ls-dialog-body > :last-child { margin-bottom: 0; }
+.ls-dialog-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.ls-dialog-row strong { display: block; margin-bottom: 4px; font: 500 10px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ls-dialog-row div { white-space: pre-wrap; color: var(--ink); }
+.ls-dialog-row + p { padding-top: 14px; border-top: 1px solid var(--line); font-weight: 600; color: var(--ink); }
+.ls-dialog-checks { list-style: none; margin: 0 0 14px; padding: 0; border-top: 1px solid var(--line); }
+.ls-dialog-checks li { position: relative; padding: 10px 0 10px 32px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.ls-dialog-checks li::before { content: "✓"; position: absolute; left: 0; top: 10px; width: 20px; height: 20px; border-radius: 50%; background: var(--sage-tint); color: var(--sage-ink); font: 700 11px/20px var(--mono); text-align: center; }
+.ls-dialog-checks li.warn::before { content: "!"; background: var(--coral); color: #fff; }
+.ls-dialog input { margin-top: 14px; flex: none; }
+.ls-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; flex: none; }
+.ls-dialog-danger .primary { background: var(--coral); border-color: var(--coral); color: #fff; }
+.ls-dialog-danger .primary:hover:not(:disabled) { background: var(--coral-ink); border-color: var(--coral-ink); color: #fff; box-shadow: none; }
+html[data-theme="dark"] .ls-dialog-danger .primary:hover:not(:disabled) { color: #0b0b0d; }
+@media (prefers-reduced-motion: no-preference) {
+  .ls-dialog[open] { animation: ls-dialog .45s var(--ease-out); }
+  .ls-dialog[open]::backdrop { animation: ls-fade .35s var(--ease); }
+}
+@media (max-width: 560px) {
+  .ls-dialog-actions { flex-direction: column-reverse; }
+  .ls-dialog-actions button { width: 100%; }
+}

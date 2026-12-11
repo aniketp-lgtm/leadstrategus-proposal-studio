@@ -5,6 +5,55 @@ const titles = {create:'Create a proposal',library:'Saved proposals',settings:'A
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),6000)}
 function busy(on,title,text){$('busy').classList.toggle('hidden',!on);if(title)$('busyTitle').textContent=title;if(text)$('busyText').textContent=text}
 const productionState={user:null,workspaces:[],workspaceId:null};
+// On-page replacements for the browser's confirm() and prompt() boxes.
+// uiConfirm resolves true/false; uiPrompt resolves the entered text, or null when cancelled.
+// Escape and the Cancel button behave like Cancel in the native boxes.
+const uiDialog=(()=>{
+ let queue=Promise.resolve();
+ function body(container,message,sections){
+  for(const block of String(message||'').split('\n\n')){
+   if(!block.trim())continue;const lines=block.split('\n');
+   if(lines.every(x=>/^[✓!] /.test(x))){const list=document.createElement('ul');list.className='ls-dialog-checks';
+    for(const line of lines){const item=document.createElement('li');item.className=line[0]==='✓'?'ok':'warn';item.textContent=line.slice(2);list.append(item)}container.append(list);continue;}
+   const labelled=sections&&block.match(/^([A-Z][^:\n]{1,38}):\s?([\s\S]+)$/);
+   if(labelled){const row=document.createElement('div');row.className='ls-dialog-row';const key=document.createElement('strong');key.textContent=labelled[1];const value=document.createElement('div');value.textContent=labelled[2].trim();row.append(key,value);container.append(row);continue;}
+   const p=document.createElement('p');p.textContent=block;container.append(p);
+  }
+ }
+ function open(options){
+  return new Promise(resolve=>{
+   const input=options.input!==undefined;
+   if(typeof HTMLDialogElement!=='function'||!HTMLDialogElement.prototype.showModal){
+    return resolve(input?window.prompt(options.message,options.input||''):window.confirm(options.message));
+   }
+   const dialog=document.createElement('dialog');dialog.className='ls-dialog'+(options.danger?' ls-dialog-danger':'');
+   const form=document.createElement('form');form.method='dialog';form.noValidate=true;
+   const kicker=document.createElement('p');kicker.className='step';kicker.textContent=options.kicker||(input?'YOUR INPUT':'PLEASE CONFIRM');
+   const title=document.createElement('h3');title.textContent=options.title||'Are you sure?';title.id='lsDialogTitle';dialog.setAttribute('aria-labelledby','lsDialogTitle');
+   const content=document.createElement('div');content.className='ls-dialog-body';content.id='lsDialogBody';body(content,options.message,options.sections);
+   if(!input)dialog.setAttribute('aria-describedby','lsDialogBody');
+   form.append(kicker,title,content);
+   let field=null;
+   if(input){field=document.createElement('input');field.type=options.inputType||'text';field.value=options.input||'';field.placeholder=options.placeholder||'';field.maxLength=options.maxLength||2000;field.setAttribute('aria-labelledby','lsDialogBody');field.autocomplete='off';form.append(field);}
+   const actions=document.createElement('div');actions.className='ls-dialog-actions';
+   const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';cancel.textContent=options.cancelLabel||'Cancel';
+   const accept=document.createElement('button');accept.type='submit';accept.className='primary';accept.textContent=options.confirmLabel||'OK';
+   actions.append(cancel,accept);form.append(actions);dialog.append(form);document.body.append(dialog);
+   let settled=false;
+   const finish=value=>{if(settled)return;settled=true;if(dialog.open)dialog.close();dialog.remove();resolve(value);};
+   form.addEventListener('submit',event=>{event.preventDefault();finish(input?field.value:true);});
+   cancel.addEventListener('click',()=>finish(input?null:false));
+   dialog.addEventListener('cancel',event=>{event.preventDefault();finish(input?null:false);});
+   dialog.addEventListener('close',()=>finish(input?null:false));
+   dialog.showModal();
+   (input?field:options.danger?cancel:accept).focus();
+  });
+ }
+ return options=>{const next=queue.then(()=>open(options));queue=next.catch(()=>{});return next;};
+})();
+function uiConfirm(message,options={}){return uiDialog({...options,message});}
+function uiPrompt(message,options={}){return uiDialog({...options,message,input:options.input||''});}
+
 async function requestJson(path,method='GET',body){
  const response=await fetch(path,{method,credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
  let value;try{value=await response.json()}catch{throw new Error('The application returned an unreadable response.')}
@@ -45,7 +94,7 @@ async function api(path,body){
  if(type){const job=await requestJson(base+'/revision-jobs/'+type,'POST',{version:current.version,instructions:body.instructions||'',section:body.section||'',category:body.category||''});return waitForRevision(job.job_id)}
  throw new Error('Unsupported action.');
 }
-function page(name){if(dirty && name!=='editor' && !confirm('You have unsaved changes. Leave this proposal without saving?'))return;dirty=false;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===name));$('pageTitle').textContent=titles[name];if(name==='library')loadList();window.scrollTo(0,0)}
+function page(name){if(dirty && name!=='editor'){uiConfirm('You have unsaved changes. Leave this proposal without saving?',{title:'Unsaved changes',confirmLabel:'Leave without saving',cancelLabel:'Stay here',danger:true}).then(leave=>{if(leave){dirty=false;page(name)}});return}dirty=false;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===name));$('pageTitle').textContent=titles[name];if(name==='library')loadList();window.scrollTo(0,0)}
 document.querySelectorAll('.nav').forEach(x=>x.onclick=()=>page(x.dataset.page));
 async function loadSettings(){try{let s=await api('/api/settings');$('model').value=s.model;$('keyStatus').textContent=`Claude: ${s.claude_configured?'configured':'not configured'}  ·  SerpApi: ${s.serpapi_configured?'configured':'not configured'}`;}catch(e){toast(e.message)}}
 $('saveSettings').onclick=async()=>{try{await api('/api/settings',{anthropic_key:$('claudeKey').value,serpapi_key:$('serpKey').value,model:$('model').value});$('claudeKey').value='';$('serpKey').value='';await loadSettings();toast('Settings saved on this computer.')}catch(e){toast(e.message)}};
@@ -69,7 +118,7 @@ async function followJob(jobId){
      'Research: '+((review.research||[]).map(x=>x.query+'\n'+String(x.summary||'').slice(0,1500)+(String(x.summary||'').length>1500?'… (full findings saved with draft)':'')+'\nSources: '+(x.sources||[]).map(y=>y.url).join(', ')).join('\n\n')||'No external sources returned.'),
      'Research notes: '+((review.warnings||[]).join('; ')||'None.')].join('\n\n');
     busy(false);
-    const proceed=confirm('Review Claude’s analysis and selected references:\n\n'+details+'\n\nContinue and draft the proposal?');
+    const proceed=await uiConfirm('Review Claude’s analysis and selected references:\n\n'+details+'\n\nContinue and draft the proposal?',{kicker:'ANALYSIS READY',title:'Review Claude’s analysis',sections:true,confirmLabel:'Continue drafting',cancelLabel:'Cancel drafting'});
     busy(true,proceed?'Continuing your proposal':'Saving your analysis','Please wait...');
     await requestJson('/api/jobs/'+encodeURIComponent(jobId)+(proceed?'/continue':'/cancel'),'POST',{});
     if(!proceed){sessionStorage.removeItem('leadstrategus_active_job');const p=await api('/api/proposal/'+encodeURIComponent(job.proposal_id));openProposal(p);toast('Drafting cancelled. Your input and analysis were saved.');return;}
@@ -111,11 +160,11 @@ function addReview(title,text){let box=document.createElement('div');box.classNa
 function renderReview(){$('review').replaceChildren();const plan=current.analysis||{};if(plan.processing)addReview('Transcript processing',plan.processing+(plan.input_token_estimate?` Approximately ${plan.input_token_estimate.toLocaleString()} input tokens.`:''));if(plan.client_objective)addReview('Client objective',plan.client_objective);if(plan.target_market)addReview('Target market',plan.target_market);let uncertainties=Array.isArray(plan.uncertainties_and_conflicts)?plan.uncertainties_and_conflicts:[];if(uncertainties.length)addReview('Items to confirm',uncertainties.join('\n• '));for(const warning of current.warnings||[])addReview('Research note',warning);for(const r of current.research||[]){let box=addReview('Search: '+r.query,`Retrieved ${new Date(r.retrieved_at||Date.now()).toLocaleString()}. Review the original sources before relying on the result.`);for(const s of r.sources||[]){try{const u=new URL(s.url);if(!['https:','http:'].includes(u.protocol))continue;let a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=s.title||s.url;box.append(a)}catch{}}if(!r.sources?.length){let p=document.createElement('span');p.textContent=' No source links returned.';box.append(p)}}if(!$('review').children.length)addReview('Review','Check all facts, scope, pricing and terms before approval.')}
 async function save(){if(!current)return;current=await api(`/api/proposal/${current.id}/save`,{body:$('body').value});dirty=false;updateApproval();return current}
 $('saveDraft').onclick=async()=>{try{await save();toast('Draft saved.')}catch(e){toast(e.message)}};
-$('approve').onclick=async()=>{if(!current)return;if(!confirm('Have you reviewed the full proposal, including its facts, deliverables, pricing and terms? Internal review notes are excluded from exports.'))return;try{current=await api(`/api/proposal/${current.id}/approve`,{body:$('body').value,confirmed:true});dirty=false;updateApproval();toast('Proposal approved for export.')}catch(e){toast(e.message)}};
+$('approve').onclick=async()=>{if(!current)return;if(!await uiConfirm('Have you reviewed the full proposal, including its facts, deliverables, pricing and terms? Internal review notes are excluded from exports.',{title:'Approve for export',confirmLabel:'Approve'}))return;try{current=await api(`/api/proposal/${current.id}/approve`,{body:$('body').value,confirmed:true});dirty=false;updateApproval();toast('Proposal approved for export.')}catch(e){toast(e.message)}};
 $('revise').onclick=async()=>{let instructions=$('instructions').value.trim();if(!instructions)return toast('Describe the changes you want first.');busy(true,'Revising your proposal','Claude is applying your requested changes. Your previous saved draft remains available if the revision fails.');try{current=await api(`/api/proposal/${current.id}/revise`,{body:$('body').value,instructions});$('body').value=current.body;$('instructions').value='';dirty=false;updateApproval();toast('Revision saved. Please review and approve again.')}catch(e){toast(e.message)}finally{busy(false)}};
 $('applyCategory').onclick=async()=>{if(!current)return;const selected=$('editCategory').value;if(selected===(current.analysis.category_id||'abm'))return toast('This category is already selected.');busy(true,'Adapting your proposal','Claude is reorganising the draft using the selected category. This may take a few minutes.');try{current=await api(`/api/proposal/${current.id}/category`,{body:$('body').value,category:selected});$('body').value=current.body;dirty=false;renderCategory();renderReview();updateApproval();toast('Category updated. Review and approve the revised draft.')}catch(e){toast(e.message)}finally{busy(false)}};
 $('docx').onclick=()=>{if(current&&!dirty)window.location=`/api/proposals/${current.id}/export/docx`};$('pdf').onclick=()=>{if(current&&!dirty)window.location=`/api/proposals/${current.id}/export/pdf`};
-async function loadList(){try{let list=await api('/api/proposals');$('proposalList').replaceChildren();if(!list.length){let e=document.createElement('div');e.className='empty';e.textContent='No saved proposals yet. Create your first draft to get started.';$('proposalList').append(e);return}for(const p of list){let row=document.createElement('div');row.className='list-row';let info=document.createElement('div'),title=document.createElement('strong'),sub=document.createElement('small'),button=document.createElement('button');title.textContent=p.client;sub.textContent=`${p.approved?'Approved':'Draft'} · Updated ${new Date(p.updated).toLocaleString()}`;button.className='secondary';button.textContent='Open proposal';button.onclick=async()=>{try{openProposal(await api('/api/proposal/'+p.id))}catch(e){toast(e.message)}};info.append(title,sub);row.append(info,button);if(p.role==='owner'){let remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.onclick=async()=>{if(!confirm('Permanently delete the proposal for '+p.client+'? Its versions, uploaded files and sharing access will also be deleted for everyone. A separate learned reference, if present, will remain in Reference proposals. This cannot be undone.'))return;remove.disabled=true;try{await requestJson('/api/proposals/'+encodeURIComponent(p.id),'DELETE');if(current&&current.id===p.id){current=null;dirty=false}await loadList();toast('Proposal deleted.')}catch(e){toast(e.message);remove.disabled=false}};row.append(remove)}$('proposalList').append(row)}}catch(e){toast(e.message)}}$('refresh').onclick=loadList;
+async function loadList(){try{let list=await api('/api/proposals');$('proposalList').replaceChildren();if(!list.length){let e=document.createElement('div');e.className='empty';e.textContent='No saved proposals yet. Create your first draft to get started.';$('proposalList').append(e);return}for(const p of list){let row=document.createElement('div');row.className='list-row';let info=document.createElement('div'),title=document.createElement('strong'),sub=document.createElement('small'),button=document.createElement('button');title.textContent=p.client;sub.textContent=`${p.approved?'Approved':'Draft'} · Updated ${new Date(p.updated).toLocaleString()}`;button.className='secondary';button.textContent='Open proposal';button.onclick=async()=>{try{openProposal(await api('/api/proposal/'+p.id))}catch(e){toast(e.message)}};info.append(title,sub);row.append(info,button);if(p.role==='owner'){let remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.onclick=async()=>{if(!await uiConfirm('Permanently delete the proposal for '+p.client+'? Its versions, uploaded files and sharing access will also be deleted for everyone. A separate learned reference, if present, will remain in Reference proposals. This cannot be undone.',{title:'Delete proposal',confirmLabel:'Delete permanently',danger:true}))return;remove.disabled=true;try{await requestJson('/api/proposals/'+encodeURIComponent(p.id),'DELETE');if(current&&current.id===p.id){current=null;dirty=false}await loadList();toast('Proposal deleted.')}catch(e){toast(e.message);remove.disabled=false}};row.append(remove)}$('proposalList').append(row)}}catch(e){toast(e.message)}}$('refresh').onclick=loadList;
 function clean(s){return s.replace(/\*\*|__|`/g,'').replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,'$1 ($2)')}
 function preview(){let target=$('preview');target.replaceChildren();target.className='pane proposal-preview active category-'+(current?.analysis?.category_id||'abm');let logo=document.createElement('img');logo.src='/logo.jpg';logo.alt='LeadStrategus';logo.className='preview-logo';target.append(logo);let lines=$('body').value.split('\n');for(let i=0;i<lines.length;i++){let line=lines[i].trim();if(!line)continue;let heading=line.match(/^(#{1,4})\s+(.*)/);if(heading){let el=document.createElement('h'+Math.min(3,heading[1].length));el.textContent=clean(heading[2]);target.append(el);continue}if(line.startsWith('|') && i+1<lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[i+1])){let table=document.createElement('table'),rows=[line];i++;while(i+1<lines.length&&lines[i+1].trim().startsWith('|'))rows.push(lines[++i].trim());rows.forEach((r,j)=>{let tr=document.createElement('tr');r.replace(/^\||\|$/g,'').split('|').forEach(x=>{let cell=document.createElement(j?'td':'th');cell.textContent=clean(x.trim());tr.append(cell)});table.append(tr)});target.append(table);continue}let bullet=line.match(/^[-*]\s+(.*)/);if(bullet){let el=document.createElement('p');el.textContent='• '+clean(bullet[1]);target.append(el);continue}let p=document.createElement('p');p.textContent=clean(line);target.append(p)}}
 document.querySelectorAll('.tab').forEach(x=>x.onclick=()=>{document.querySelectorAll('.tab').forEach(y=>y.classList.toggle('active',y===x));document.querySelectorAll('.pane').forEach(y=>y.classList.toggle('active',y.id===x.dataset.tab));if(x.dataset.tab==='preview')preview()});
@@ -194,7 +243,7 @@ if($('testKeys') && $('keyTestResults')){
     for(const ref of refs){
       const row=document.createElement('div');row.className='list-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=ref.name;const sub=document.createElement('small');sub.textContent=(categories[ref.category]||ref.category)+' · '+Number(ref.characters).toLocaleString()+' characters';info.append(title,sub);
       const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Remove';
-      remove.onclick=async()=>{if(!confirm('Remove this saved reference? Existing drafts keep the example snapshot used when they were generated.'))return;
+      remove.onclick=async()=>{if(!await uiConfirm('Remove this saved reference? Existing drafts keep the example snapshot used when they were generated.',{title:'Remove reference',confirmLabel:'Remove',danger:true}))return;
         try{const response=await fetch('/api/reference-proposals/'+encodeURIComponent(ref.id),{method:'DELETE'});const value=await response.json();if(!response.ok)throw new Error(value.error||'Could not remove reference.');await loadReferences();toast('Reference removed.');}catch(e){toast(e.message)}};
       if(ref.original_available){const download=document.createElement('a');download.className='secondary';download.textContent='Download original';download.href='/api/reference-proposals/'+encodeURIComponent(ref.id)+'/file';download.setAttribute('download','');row.append(info,download,remove);}else row.append(info,remove);list.append(row);
     }
@@ -580,7 +629,7 @@ if($('testKeys') && $('keyTestResults')){
     block.addEventListener('mousedown',remember);block.addEventListener('change',()=>{if(block.value)command('formatBlock',block.value);block.value='';});bar.append(block);
     addButton('• List','Bulleted list',()=>command('insertUnorderedList'));
     addButton('1. List','Numbered list',()=>command('insertOrderedList'));
-    addButton('Link','Insert link',()=>{const url=prompt('Enter a complete URL beginning with https:// or http://');if(url===null)return;try{const u=new URL(url);if(!['http:','https:'].includes(u.protocol))throw new Error();command('createLink',u.href)}catch(e){toast('Enter a valid http or https URL.')}});
+    addButton('Link','Insert link',async()=>{remember();const url=await uiPrompt('Enter a complete URL beginning with https:// or http://',{title:'Insert link',placeholder:'https://',confirmLabel:'Insert link'});if(url===null)return;try{const u=new URL(url);if(!['http:','https:'].includes(u.protocol))throw new Error();command('createLink',u.href)}catch(e){toast('Enter a valid http or https URL.')}});
     addButton('Table','Insert a two-column table',()=>command('insertHTML','<table><tr><th>Heading 1</th><th>Heading 2</th></tr><tr><td>Cell 1</td><td>Cell 2</td></tr></table><p><br></p>'));
     const tip=document.createElement('span');tip.className='tool-label';tip.textContent='Select text, then choose a format';bar.append(tip);
     return bar;
@@ -850,7 +899,7 @@ function showSave(message, type = '') {
         description.textContent=version.event+' · '+new Date(version.created).toLocaleString()+'\n'+(version.excerpt||'').replace(/\s+/g,' ').slice(0,110);
         const restore=button('Restore');restore.disabled=current?.role==='viewer';restore.onclick=async()=>{
           if(!await flushAutosave(true))return;
-          if(!confirm('Restore this version? The current version will remain in history and the restored proposal must be approved again.'))return;
+          if(!await uiConfirm('Restore this version? The current version will remain in history and the restored proposal must be approved again.',{title:'Restore version',confirmLabel:'Restore'}))return;
           try{const p=await api(`/api/proposal/${current.id}/restore-version`,{version_id:version.id,expected_body:sync.base});openProposal(p);toast('Version restored.');}
           catch(e){showSave(e.message,'error');}
         };
@@ -867,7 +916,7 @@ function showSave(message, type = '') {
   $('approve').onclick=async()=>{
     if(!current||!await flushAutosave(true))return;
     const summary=findings().map(x=>(x.ok?'✓ ':'! ')+x.label).join('\n');
-    if(!confirm('Readiness check:\n\n'+summary+'\n\nHave you reviewed the entire proposal, including pricing and terms? Approve it for export and add its client-facing content to the shared reference library?'))return;
+    if(!await uiConfirm('Readiness check:\n\n'+summary+'\n\nHave you reviewed the entire proposal, including pricing and terms? Approve it for export and add its client-facing content to the shared reference library?',{kicker:'REVIEW & APPROVE',title:'Approve for export',confirmLabel:'Approve'}))return;
     try{current=await api(`/api/proposal/${current.id}/approve`,{body:$('body').value,confirmed:true});dirty=false;sync.base=current.body;updateApproval();showSave('Approved and saved.');toast('Proposal approved for export.');}
     catch(e){toast(e.message);}
   };
@@ -879,7 +928,7 @@ function showSave(message, type = '') {
     node.onclick=async function(event){
       if(!current || !await flushAutosave(true))return;
       const summary=findings().map(x=>(x.ok?'✓ ':'! ')+x.label).join('\n');
-      if(!confirm('Before exporting, review these checks:\n\n'+summary+'\n\nExport this proposal?'))return;
+      if(!await uiConfirm('Before exporting, review these checks:\n\n'+summary+'\n\nExport this proposal?',{kicker:'DOWNLOAD',title:'Export proposal',confirmLabel:'Export'}))return;
       return original.call(this,event);
     };
   }

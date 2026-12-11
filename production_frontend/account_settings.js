@@ -101,7 +101,7 @@
       button.disabled = false;
     }
   };
-  el('profileRemove').onclick = async () => { if (!confirm('Remove your profile picture?')) return; try { await requestJson('/api/account/photo','DELETE');await load();message('Profile picture removed.', 'profilePhotoMessage'); } catch(err) { message(err.message, 'profilePhotoMessage'); } };
+  el('profileRemove').onclick = async () => { if (!await uiConfirm('Remove your profile picture?', {title: 'Remove picture', confirmLabel: 'Remove', danger: true})) return; try { await requestJson('/api/account/photo','DELETE');await load();message('Profile picture removed.', 'profilePhotoMessage'); } catch(err) { message(err.message, 'profilePhotoMessage'); } };
   el('changePasswordForm').onsubmit = async e => {
     e.preventDefault();if(el('nextPassword').value!==el('confirmPassword').value){message('The new passwords do not match.', 'profilePasswordMessage');return;}
     const submit=e.submitter;submit.disabled=true;

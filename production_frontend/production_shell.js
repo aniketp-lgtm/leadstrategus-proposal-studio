@@ -60,9 +60,9 @@
   const pending=sessionStorage.getItem('leadstrategus_active_job');if(pending)followJob(pending);
  }
  field('workspaceSelect').onchange=e=>{productionState.workspaceId=e.target.value||null;if(productionState.workspaceId)localStorage.setItem('lead_workspace',productionState.workspaceId);updateWorkspaceControls();};
- field('createWorkspace').onclick=async()=>{const name=prompt('Name your new workspace:');if(name===null)return;if(!name.trim())return toast('Enter a workspace name.');
+ field('createWorkspace').onclick=async()=>{const name=await uiPrompt('Name your new workspace:',{title:'New workspace',placeholder:'e.g. Enterprise team',confirmLabel:'Create workspace'});if(name===null)return;if(!name.trim())return toast('Enter a workspace name.');
   try{const w=await requestJson('/api/workspaces','POST',{name:name.trim()});await loadWorkspaces(w.id);toast('Workspace created.')}catch(err){toast(err.message)}};
- field('logout').onclick=async()=>{if(dirty&&!confirm('You have unsaved changes. Log out anyway?'))return;
+ field('logout').onclick=async()=>{if(dirty&&!await uiConfirm('You have unsaved changes. Log out anyway?',{title:'Unsaved changes',confirmLabel:'Log out anyway',cancelLabel:'Stay signed in',danger:true}))return;
   try{await requestJson('/api/auth/logout','POST',{});window.showSignIn('You have signed out.')}catch(err){toast(err.message)}};
 
  // Every saved proposal is also checked by the server; these controls simply
@@ -156,9 +156,10 @@
       remove.textContent = 'Remove';
 
       remove.onclick = async () => {
-        const confirmed = confirm(
+        const confirmed = await uiConfirm(
           'Are you sure you want to remove ' + member.email +
-          ' from this sharing list? They may still have access through another share.'
+          ' from this sharing list? They may still have access through another share.',
+          {title: 'Remove access', confirmLabel: 'Remove', danger: true}
         );
         if (!confirmed) return;
         remove.disabled = true;

@@ -4,16 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>LeadStrategus | Proposal Studio</title>
+  <meta name="theme-color" content="#f5f0e6">
   <link rel="icon" type="image/png" href="/symbol.png">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/brand_theme.css">
 </head>
 
 <body>
+  <div id="lsLoader" aria-hidden="true">
+    <div class="ls-loader-mark"><span>LeadStrategus</span><i></i><small>PROPOSAL STUDIO</small></div>
+  </div>
+
+  <!-- Sign-in stage: sits behind the auth card. Decorative; all auth markup is still rendered by production_shell.js. -->
+  <div id="lsStage">
+    <div class="ls-stage-art" aria-hidden="true">
+      <canvas id="lsFolio"></canvas>
+      <div class="ls-folio-fallback"><i></i><i></i><i></i><i></i><b></b></div>
+    </div>
+    <div class="ls-stage-top">
+      <span class="ls-lockup"><img src="/symbol.png" alt="" width="34" height="34"><span>LeadStrategus</span></span>
+      <span class="ls-tag">PRIVATE DRAFTING WORKSPACE</span>
+    </div>
+    <div class="ls-stage-copy">
+      <p class="ls-stage-kicker">PROPOSAL STUDIO</p>
+      <p class="ls-stage-line"><span>From the call</span> <span>to the <em>proposal.</em></span></p>
+      <ol class="ls-stage-steps" aria-label="How a proposal is made">
+        <li><b>01</b>Brief</li><li><b>02</b>Draft</li><li><b>03</b>Review</li><li><b>04</b>Export</li>
+      </ol>
+    </div>
+  </div>
   <div id="authScreen" class="auth-screen" aria-live="polite"></div>
   <div class="app">
 
-    <aside class="sidebar">
+    <aside class="sidebar" id="lsSidebar">
       <div class="brand">
         <img class="mark brand-symbol" src="/symbol.png" alt="LeadStrategus logo">
 
@@ -47,7 +70,8 @@
 
     <main>
       <header class="topbar">
-        <div>
+        <button id="lsMenu" class="ls-menu" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="lsSidebar"><i></i><i></i></button>
+        <div class="ls-masthead">
           <span class="eyebrow">
             LEADSTRATEGUS / PROPOSAL STUDIO
           </span>
@@ -56,6 +80,10 @@
         </div>
 
         <span class="badge">PRIVATE DRAFTING WORKSPACE</span>
+        <svg class="ls-orbit" viewBox="0 0 220 120" aria-hidden="true" focusable="false">
+          <circle class="o1" cx="150" cy="60" r="46"/><circle class="o2" cx="92" cy="60" r="30"/>
+          <rect class="o3" x="112" y="26" width="46" height="62" rx="5"/><circle class="o4" cx="176" cy="30" r="7"/>
+        </svg>
       </header>
 
       <!-- CREATE PROPOSAL PAGE -->
@@ -65,7 +93,7 @@
 
         <div class="two-col">
 
-          <div class="card">
+          <div class="card ls-panel-brief">
             <div class="section-head">
               <div>
                 <p class="step">01 / CLIENT INPUT</p>
@@ -153,7 +181,7 @@
 
           <div class="side-stack">
 
-            <div class="card">
+            <div class="card ls-panel-research">
               <div class="section-head">
                 <div>
                   <p class="step">02 / EXTRA INFORMATION</p>
@@ -179,7 +207,7 @@
               </p>
             </div>
 
-            <div class="card">
+            <div class="card ls-panel-generate">
               <div class="section-head">
                 <div>
                   <p class="step">03 / GENERATE</p>
@@ -394,10 +422,14 @@
     </main>
   </div>
 
+  <div id="lsScrim" aria-hidden="true"></div>
+  <div id="lsCursor" aria-hidden="true"></div>
+
   <div id="toast" role="status"></div>
 
   <div id="busy" class="overlay hidden">
     <div class="busy-box">
+      <canvas id="lsBusyFolio" aria-hidden="true"></canvas>
       <div class="spinner"></div>
 
       <h3 id="busyTitle">Preparing your proposal</h3>
@@ -406,6 +438,7 @@
         Claude is analysing the brief and drafting your proposal.
         This may take a few minutes.
       </p>
+      <span class="ls-busy-bar" aria-hidden="true"><i></i></span>
     </div>
   </div>
 
@@ -413,79 +446,5 @@
   <script src="/production_shell.js"></script>
   <script src="/brand_theme.js"></script>
   <script src="/account_settings.js"></script>
-  <style>
-    /* Review sections open individually and keep long contents contained. */
-    #editor .review-panel .ls-review-menu > summary {
-      cursor: pointer;
-      list-style: none;
-      position: relative;
-      padding-right: 24px;
-      color: inherit;
-    }
-    #editor .review-panel .ls-review-menu > summary::-webkit-details-marker { display: none; }
-    #editor .review-panel .ls-review-menu > summary::after {
-      content: "▾";
-      position: absolute;
-      top: 2px;
-      right: 0;
-      font-size: 16px;
-    }
-    #editor .review-panel .ls-review-menu[open] > summary::after { content: "▴"; }
-    #editor .review-panel .ls-review-menu > summary:focus-visible {
-      outline: 2px solid var(--ls-blue, #254d9f);
-      outline-offset: 4px;
-      border-radius: 3px;
-    }
-    #editor .review-panel .ls-review-menu > summary h3 { margin-bottom: 0; }
-    #editor .review-panel .ls-review-content {
-      max-height: min(40vh, 320px);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      margin-top: 14px;
-      padding-right: 4px;
-      scrollbar-width: thin;
-    }
-    #editor .review-panel .ls-review-content .confirm-list,
-    #editor .review-panel .ls-review-content .variable-list,
-    #editor .review-panel .ls-review-content .ux-scroll {
-      max-height: none;
-      overflow: visible;
-    }
-  </style>
-  <script>
-    (() => {
-      const panel = document.querySelector('#editor .review-panel');
-      if (!panel || panel.dataset.reviewMenuInstalled === 'true') return;
-      panel.dataset.reviewMenuInstalled = 'true';
-
-      function makeMenu(card) {
-        if (!card.matches('.card, .ux-card') || card.dataset.reviewMenu === 'true') return;
-        const heading = Array.from(card.children).find(child => child.tagName === 'H3');
-        if (!heading) return;
-        card.dataset.reviewMenu = 'true';
-        const step = Array.from(card.children).find(child => child.classList.contains('step'));
-        const menu = document.createElement('details');
-        menu.className = 'ls-review-menu';
-        const summary = document.createElement('summary');
-        if (step) summary.append(step);
-        summary.append(heading);
-        const contents = document.createElement('div');
-        contents.className = 'ls-review-content';
-        contents.tabIndex = 0;
-        while (card.firstChild) contents.append(card.firstChild);
-        menu.append(summary, contents);
-        card.append(menu);
-      }
-
-      Array.from(panel.children).forEach(makeMenu);
-      new MutationObserver(records => {
-        for (const record of records) {
-          for (const node of record.addedNodes) {
-            if (node.nodeType === Node.ELEMENT_NODE) makeMenu(node);
-          }
-        }
-      }).observe(panel, { childList: true });
-    })();
-  </script>
 </body>
 </html>

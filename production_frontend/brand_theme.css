@@ -248,3 +248,17 @@ html[data-theme="dark"] #editor .review-panel .confirm-link:focus-visible {
   from { opacity: 0; transform: translate(-50%, -6px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
+/* Keep proposal generation progress readable in both themes. */
+#busy .busy-box #busyTitle { color: #18394a; }
+#busy .busy-box #busyText { color: #526772; }
+html[data-theme="dark"] #busy .busy-box {
+  background: #1c1c21;
+  color: #f1f1f3;
+  border: 1px solid #424249;
+}
+html[data-theme="dark"] #busy .busy-box #busyTitle { color: #f4f4f6; }
+html[data-theme="dark"] #busy .busy-box #busyText { color: #d0d0d8; }
+html[data-theme="dark"] #busy .spinner {
+  border-color: #4b5b5b;
+  border-top-color: #8bd6bd;
+}

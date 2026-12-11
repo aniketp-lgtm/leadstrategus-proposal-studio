@@ -13,7 +13,7 @@
   animation: ls-loader-failsafe .01s linear 6s forwards;
 }
 .ls-loader-mark { display: grid; justify-items: center; gap: 14px; transition: opacity .35s, transform .6s var(--ease-out); }
-.ls-loader-mark span { font: 400 clamp(34px, 5vw, 54px)/1 var(--serif); letter-spacing: -.015em; }
+.ls-loader-mark span { font: 800 clamp(28px, 4vw, 42px)/1 var(--display); letter-spacing: -.03em; }
 .ls-loader-mark small { font: 500 10px/1 var(--mono); letter-spacing: .28em; opacity: .7; }
 .ls-loader-mark i { display: block; width: 120px; height: 1px; background: rgba(245, 240, 230, .25); position: relative; overflow: hidden; }
 .ls-loader-mark i::after { content: ""; position: absolute; inset: 0; background: #f0613f; transform: translateX(-100%); animation: ls-loader-line 1.1s var(--ease) infinite; }
@@ -49,7 +49,7 @@ html.ls-gl .ls-folio-fallback { display: none; }
   position: absolute; left: var(--gutter); top: clamp(22px, 3.4vh, 40px); right: calc(var(--auth-w) + var(--gutter));
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
-.ls-lockup { display: inline-flex; align-items: center; gap: 12px; font: 400 24px/1 var(--serif); letter-spacing: -.01em; color: var(--ink); }
+.ls-lockup { display: inline-flex; align-items: center; gap: 12px; font: 800 20px/1 var(--display); letter-spacing: -.02em; color: var(--ink); }
 .ls-lockup img { border-radius: 10px; background: #fff; border: 1px solid var(--line); padding: 2px; }
 .ls-tag { color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
 .ls-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--coral); }
@@ -58,11 +58,11 @@ html.ls-gl .ls-folio-fallback { display: none; }
 .ls-stage-kicker { color: var(--cobalt); margin: 0 0 18px; }
 .ls-stage-line {
   margin: 0; color: var(--ink);
-  font: 400 clamp(52px, 7.6vw, 136px)/.9 var(--serif); letter-spacing: -.028em;
+  font: 800 clamp(40px, 5.6vw, 96px)/1 var(--display); letter-spacing: -.04em;
 }
 .ls-stage-line > span { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
 .ls-stage-line > span:nth-child(2) { padding-left: clamp(24px, 6vw, 110px); }
-.ls-stage-line em { color: var(--cobalt); padding-right: .05em; }
+.ls-stage-line em { color: var(--cobalt); font-style: normal; }
 .ls-stage-steps {
   list-style: none; display: flex; flex-wrap: wrap; gap: 8px 0; margin: clamp(22px, 4vh, 44px) 0 0; padding: 18px 0 0;
   border-top: 1px solid var(--line);
@@ -85,10 +85,10 @@ html.ls-gl .ls-folio-fallback { display: none; }
   border-left: 1px solid var(--line);
   box-shadow: -40px 0 80px -60px rgba(26, 29, 54, .35);
 }
-.auth-brand { display: none; align-items: center; gap: 12px; margin-bottom: 26px; font: 400 23px/1 var(--serif); }
-.auth-brand strong { font-weight: 400; }
+.auth-brand { display: none; align-items: center; gap: 12px; margin-bottom: 26px; font: 800 19px/1 var(--display); letter-spacing: -.02em; }
+.auth-brand strong { font-weight: 800; }
 .auth-card .step { margin-bottom: 18px; }
-.auth-card h1 { font-size: clamp(44px, 4.6vw, 68px); line-height: .98; letter-spacing: -.024em; margin: 0 0 14px; text-wrap: balance; }
+.auth-card h1 { font-size: clamp(34px, 3.4vw, 50px); line-height: 1.06; letter-spacing: -.035em; margin: 0 0 14px; text-wrap: balance; }
 .auth-card > .small { font-size: 15px; margin-bottom: 6px; }
 .auth-card form { margin-top: 14px; display: grid; }
 .auth-card form label { margin-top: 20px; }
@@ -280,7 +280,7 @@ html[data-theme="dark"] .proposal-preview .editable-proposal a { color: #2740e0;
 }
 
 @media (max-width: 900px) {
-  :root { --auth-w: 100%; --stage-line: clamp(40px, 11vw, 76px); --auth-top: clamp(300px, 52vh, 620px); }
+  :root { --auth-w: 100%; --stage-line: clamp(32px, 8.6vw, 60px); --auth-top: clamp(300px, 52vh, 620px); }
 
   /* Navigation becomes a drawer. */
   .app { display: block; }
@@ -321,7 +321,7 @@ html[data-theme="dark"] .proposal-preview .editable-proposal a { color: #2740e0;
   .actions { justify-content: flex-start; }
 
   /* Sign-in: the stage becomes a masthead, the form a sheet that slides over it. */
-  .ls-stage-art { inset: calc(104px + var(--stage-line) * 1.8) 0 auto 0; height: calc(var(--auth-top) - 60px - var(--stage-line) * 1.8); }
+  .ls-stage-art { inset: calc(104px + var(--stage-line) * 2) 0 auto 0; height: calc(var(--auth-top) - 60px - var(--stage-line) * 2); }
   .ls-stage-top { right: var(--gutter); }
   .ls-stage-copy { right: var(--gutter); top: 88px; bottom: auto; }
   .ls-stage-line { font-size: var(--stage-line); }
@@ -336,13 +336,13 @@ html[data-theme="dark"] .proposal-preview .editable-proposal a { color: #2740e0;
     box-shadow: 0 -30px 60px -40px rgba(26, 29, 54, .5);
     justify-content: flex-start;
   }
-  .auth-card h1 { font-size: clamp(38px, 9vw, 54px); }
+  .auth-card h1 { font-size: clamp(30px, 7vw, 40px); }
 }
 
 @media (max-width: 560px) {
   body { font-size: 15px; }
   .topbar .badge { display: none; }
-  .topbar h1 { font-size: clamp(40px, 13vw, 60px); }
+  .topbar h1 { font-size: clamp(30px, 9.4vw, 44px); }
   .page { padding-bottom: 72px; }
   .ls-tag { display: none; }
   .ls-panel-brief::after { width: 26px; height: 26px; }

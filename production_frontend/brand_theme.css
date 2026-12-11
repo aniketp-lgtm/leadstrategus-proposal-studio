@@ -210,43 +210,46 @@ html[data-theme="dark"] #editor .review-panel .confirm-link:focus-visible {
   outline: 2px solid #f0ca75;
   outline-offset: 2px;
 }
-/* Subtle motion on the proposal creation page. */
+/* More visible motion on the proposal creation page. */
 @media (prefers-reduced-motion: no-preference) {
   #create.page.active .two-col > .card,
   #create.page.active .side-stack > .card {
-    animation: ls-create-card-enter 280ms ease-out both;
+    animation: ls-create-card-enter 650ms cubic-bezier(.18,.8,.22,1) both;
   }
-  #create.page.active .side-stack > .card:nth-child(2) {
-    animation-delay: 45ms;
-  }
+  #create.page.active .side-stack > .card:first-child { animation-delay: 100ms; }
+  #create.page.active .side-stack > .card:nth-child(2) { animation-delay: 220ms; }
+
   #create .filebox {
-    transition: border-color 180ms ease, box-shadow 180ms ease;
+    transition: border-color 250ms ease, box-shadow 250ms ease, transform 250ms ease;
   }
   #create .filebox:hover,
   #create .filebox:focus-within {
-    box-shadow: 0 0 0 3px rgba(103, 139, 202, .14);
+    border-color: var(--ls-blue, #729ae1);
+    box-shadow: 0 0 0 5px rgba(103, 139, 202, .24), 0 8px 22px rgba(41, 76, 137, .16);
+    transform: translateY(-3px);
   }
-  #create .ls-file-row {
-    animation: ls-create-file-enter 180ms ease-out both;
+  #create .ls-file-row { animation: ls-create-file-enter 400ms cubic-bezier(.18,.8,.22,1) both; }
+  #create #generate:not(:disabled) {
+    transition: background 220ms ease, box-shadow 220ms ease, transform 220ms ease;
   }
-  #create #generate:not(:disabled):active {
-    transform: translateY(1px) scale(.99);
+  #create #generate:not(:disabled):hover {
+    transform: translateY(-3px) scale(1.015);
+    box-shadow: 0 9px 22px rgba(36, 74, 145, .35);
   }
-  .ls-create-popup:not([hidden]) {
-    animation: ls-create-popup-enter 180ms ease-out both;
-  }
+  #create #generate:not(:disabled):active { transform: translateY(1px) scale(.98); }
+  .ls-create-popup:not([hidden]) { animation: ls-create-popup-enter 400ms cubic-bezier(.18,.8,.22,1) both; }
 }
 @keyframes ls-create-card-enter {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(24px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes ls-create-file-enter {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 @keyframes ls-create-popup-enter {
-  from { opacity: 0; transform: translate(-50%, -6px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
+  from { opacity: 0; transform: translate(-50%, -24px) scale(.95); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 /* Keep proposal generation progress readable in both themes. */
 #busy .busy-box #busyTitle { color: #18394a; }

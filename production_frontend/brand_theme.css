@@ -221,37 +221,37 @@ html.ls-js.ls-ready .ls-stage-line > span > span { transform: none; }
 }
 
 /* ==========================================================================
-   Dark theme: deep ink paper, never pure black
+   Dark theme: near-black charcoal with warm off-white type
    ========================================================================== */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #14162a;
-  --paper-2: #0f1122;
-  --surface: #1c1f38;
-  --ink: #f3eee2;
-  --ink-2: #cfcbd8;
-  --muted: #a3a2b6;
-  --line: rgba(243, 238, 226, .14);
-  --line-strong: rgba(243, 238, 226, .32);
+  --paper: #0b0b0d;
+  --paper-2: #050506;
+  --surface: #141416;
+  --ink: #f2efe8;
+  --ink-2: #cdcbd0;
+  --muted: #9b99a2;
+  --line: rgba(242, 239, 232, .12);
+  --line-strong: rgba(242, 239, 232, .28);
   --cobalt: #93a3ff;
   --cobalt-deep: #b3bfff;
-  --cobalt-tint: #262b57;
+  --cobalt-tint: #15182e;
   --coral: #ff7a5c;
   --coral-ink: #ffb9a6;
-  --peach: #46281f;
-  --lav: #4a4691;
-  --lav-tint: #2a2b52;
+  --peach: #2b1812;
+  --lav: #34316a;
+  --lav-tint: #1a1a2b;
   --sage: #7fbf9a;
-  --sage-tint: #1d3229;
+  --sage-tint: #111d17;
   --sage-ink: #a9dcbe;
-  --amber-tint: #3a2f16;
+  --amber-tint: #261f0e;
   --amber-ink: #f4dfa6;
-  --amber-line: #7a6431;
-  --on-cobalt: #11132a;
-  --shadow-sheet: 0 1px 0 rgba(0, 0, 0, .2), 0 18px 40px -22px rgba(0, 0, 0, .7);
+  --amber-line: #5e4d26;
+  --on-cobalt: #0b0b0d;
+  --shadow-sheet: 0 1px 0 rgba(0, 0, 0, .4), 0 18px 40px -22px rgba(0, 0, 0, .9);
   --shadow-lift: 0 2px 0 rgba(0, 0, 0, .2), 0 30px 60px -28px rgba(0, 0, 0, .8);
 }
-html[data-theme="dark"] body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"); }
+html[data-theme="dark"] body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .03 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"); }
 html[data-theme="dark"] .ls-panel-generate { background: #2740e0; border-color: #2740e0; color: #fffcf6; --on-cobalt: #fffcf6; box-shadow: 0 30px 50px -30px #000; }
 html[data-theme="dark"] .ls-panel-generate .primary { color: #1a1d36; }
 html[data-theme="dark"] .ls-panel-generate .primary:hover:not(:disabled) { color: #fff; }

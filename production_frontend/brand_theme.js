@@ -19,7 +19,7 @@
   const apply = mode => {
     document.documentElement.dataset.theme = mode;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = mode === 'dark' ? '#14162a' : '#f5f0e6';
+    if (meta) meta.content = mode === 'dark' ? '#0b0b0d' : '#f5f0e6';
     if (button) {
       const dark = mode === 'dark';
       button.setAttribute('aria-pressed', String(dark));

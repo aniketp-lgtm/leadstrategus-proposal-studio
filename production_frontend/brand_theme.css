@@ -265,3 +265,63 @@ html[data-theme="dark"] #busy .spinner {
   border-color: #4b5b5b;
   border-top-color: #8bd6bd;
 }
+/* Keep workspace controls usable on narrow screens. */
+@media (max-width: 900px) {
+  .app { flex-direction: column; }
+  .sidebar {
+    width: 100%;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sidebar .brand {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 0 0 10px;
+  }
+  .sidebar .brand div:not(.mark) { display: block; }
+  .sidebar .nav-label { display: none; }
+  .sidebar .workspace-picker {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 8px;
+    padding: 4px 0 6px;
+    min-width: 0;
+  }
+  .sidebar .workspace-picker label,
+  .sidebar .workspace-picker select { grid-column: 1 / -1; }
+  .sidebar .workspace-picker label { margin: 0; }
+  .sidebar .workspace-picker select,
+  .sidebar .workspace-picker button { width: 100%; min-width: 0; margin: 0; }
+  .sidebar .workspace-picker button { min-height: 40px; white-space: normal; overflow-wrap: anywhere; }
+  .sidebar > .nav {
+    width: 100%; min-width: 0; margin: 0; padding: 10px;
+    font-size: 12px; text-align: left;
+  }
+  .sidebar .nav span { display: inline-block; width: 24px; font-size: 16px; }
+  .sidebar-bottom {
+    grid-column: 1 / -1;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sidebar-bottom .nav,
+  .sidebar-bottom .ls-theme-toggle {
+    width: 100%; min-width: 0; margin: 0; padding: 10px;
+    font-size: 12px; text-align: left;
+  }
+  .sidebar-bottom .ls-theme-toggle { justify-content: space-between; }
+  .sidebar-bottom .local {
+    grid-column: 1 / -1;
+    display: flex;
+    margin: 0;
+    padding: 8px 0 0;
+    min-width: 0;
+  }
+  .sidebar-bottom .local #logout { width: auto; margin-left: auto; }
+  .app > main { width: 100%; min-width: 0; }
+}

@@ -38,7 +38,7 @@ def split_chunks(text,service):
     if ''.join(part for _,_,part in out)!=text:raise RuntimeError('Input split verification failed.')
     return out
 
-def build_nodes(service,reference_store,research_provider,progress=lambda *_:None,output_tokens=32000):
+def build_nodes(service,reference_store,research_provider,progress=lambda *_:None,output_tokens=64000):
     def prepare(state):
         progress('Reading client material')
         material=state['materials'];chunks=None
@@ -100,7 +100,7 @@ def build_nodes(service,reference_store,research_provider,progress=lambda *_:Non
         return {'body':body,'analysis':plan,'references_used':built['references_used']}
     return {'prepare':prepare,'analyse':analyse,'research':research,'draft':draft}
 
-def build_graph(service,reference_store,research_provider,progress=lambda *_:None,output_tokens=32000):
+def build_graph(service,reference_store,research_provider,progress=lambda *_:None,output_tokens=64000):
     # Import lazily so server configuration errors remain explicit and testable.
     from langgraph.graph import StateGraph,START,END
     graph=StateGraph(ProposalState);nodes=build_nodes(service,reference_store,research_provider,progress,output_tokens)
@@ -108,13 +108,13 @@ def build_graph(service,reference_store,research_provider,progress=lambda *_:Non
     graph.add_edge(START,'prepare');graph.add_edge('prepare','analyse');graph.add_edge('analyse','research');graph.add_edge('research','draft');graph.add_edge('draft',END)
     return graph.compile()
 
-def run(payload,service,reference_store,research_provider,progress=lambda *_:None,output_tokens=32000):
+def run(payload,service,reference_store,research_provider,progress=lambda *_:None,output_tokens=64000):
     graph=build_graph(service,reference_store,research_provider,progress,output_tokens)
     return graph.invoke({'client':payload['client'],'materials':payload['materials'],
         'research_enabled':payload['research_enabled'],'category_request':payload['category_request'],
         'reference_selection':payload['reference_selection']})
 
-def run_prepare(payload,service,reference_store,research_provider,progress=lambda *_:None,output_tokens=32000):
+def run_prepare(payload,service,reference_store,research_provider,progress=lambda *_:None,output_tokens=64000):
     from langgraph.graph import StateGraph,START,END
     nodes=build_nodes(service,reference_store,research_provider,progress,output_tokens)
     graph=StateGraph(ProposalState);graph.add_node('prepare',nodes['prepare']);graph.add_node('analyse',nodes['analyse']);graph.add_node('research',nodes['research'])
@@ -123,7 +123,7 @@ def run_prepare(payload,service,reference_store,research_provider,progress=lambd
         'research_enabled':payload['research_enabled'],'category_request':payload['category_request'],
         'reference_selection':payload['reference_selection']})
 
-def run_draft(payload,service,reference_store,research_provider,progress=lambda *_:None,output_tokens=32000):
+def run_draft(payload,service,reference_store,research_provider,progress=lambda *_:None,output_tokens=64000):
     from langgraph.graph import StateGraph,START,END
     nodes=build_nodes(service,reference_store,research_provider,progress,output_tokens)
     graph=StateGraph(ProposalState);graph.add_node('draft',nodes['draft'])

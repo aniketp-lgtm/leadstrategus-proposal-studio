@@ -27,7 +27,7 @@ FRONTEND=ROOT.parent/'production_frontend'
 @dataclass(frozen=True)
 class Settings:
  app_url:str;database_url:str;rate_limit_secret:str;anthropic_key:str;claude_model:str
- resend_key:str;resend_from:str;serp_key:str='';output_tokens:int=32000;password_only:bool=False
+ resend_key:str;resend_from:str;serp_key:str='';output_tokens:int=64000;password_only:bool=False
 
  def __post_init__(self):
   validate_config(AuthConfig(self.app_url))
@@ -47,7 +47,7 @@ class Settings:
    rate_limit_secret=os.environ.get('RATE_LIMIT_SECRET',''),anthropic_key=os.environ.get('ANTHROPIC_API_KEY',''),
    claude_model=os.environ.get('CLAUDE_MODEL',''),resend_key=os.environ.get('RESEND_API_KEY',''),
    resend_from=os.environ.get('RESEND_FROM_EMAIL',''),serp_key=os.environ.get('SERPAPI_API_KEY',''),
-   output_tokens=int(os.environ.get('CLAUDE_MAX_OUTPUT_TOKENS','32000')),
+   output_tokens=int(os.environ.get('CLAUDE_MAX_OUTPUT_TOKENS','64000')),
    password_only=mode=='password_only')
 
 def create_application(settings, *, connect=None, sender=None, claude=None, research=None, limiter=None, pdf_converter=None, runner_factory=None):

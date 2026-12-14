@@ -3,7 +3,32 @@ let current = null, dirty = false, toastTimer;
 const categories={abm:'Account-based lead generation',event:'Event or tradeshow lead generation',combined:'Combined ABM and event lead generation',advisory:'Account intelligence and ongoing advisory',intelligence:'One-time account intelligence and data delivery'};
 const titles = {create:'Create a proposal',library:'Saved proposals',settings:'Account',editor:'Proposal workspace'};
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),6000)}
-function busy(on,title,text){$('busy').classList.toggle('hidden',!on);if(title)$('busyTitle').textContent=title;if(text)$('busyText').textContent=text}
+function busy(on,title,text){$('busy').classList.toggle('hidden',!on);if(title)$('busyTitle').textContent=title;if(text)$('busyText').textContent=text;const steps=$('lsBusySteps');if(steps)steps.classList.add('hidden')}
+/* Generation stepper: maps the status message the server already sends on each poll to one of four stages. */
+let busyStepIndex=0;
+function busyStage(message,status){
+ const m=String(message||'').toLowerCase();
+ if(status==='completed'||m.includes('ready for review'))return 4;
+ if(status==='awaiting_review'||/writ|draft/.test(m))return 3;
+ if(m.includes('research'))return 2;
+ if(m.includes('analys'))return 1;
+ if(/read|waiting to start|starting/.test(m))return 0;
+ return -1;
+}
+function busySteps(message,status){
+ const list=$('lsBusySteps');if(!list)return;
+ const next=busyStage(message,status);if(next>=0)busyStepIndex=next;
+ const researchOff=sessionStorage.getItem('leadstrategus_active_job_research')==='0';
+ [...list.children].forEach((item,i)=>{
+  const skipped=researchOff&&i===2&&busyStepIndex!==2;
+  item.classList.toggle('is-done',i<busyStepIndex&&!skipped);
+  item.classList.toggle('is-current',i===busyStepIndex);
+  item.classList.toggle('is-skipped',skipped);
+  if(i===busyStepIndex)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current');
+  const note=item.querySelector('small');if(note)note.textContent=skipped?'Switched off':i<busyStepIndex?'Done':i===busyStepIndex?'In progress':'';
+ });
+ list.classList.remove('hidden');
+}
 const productionState={user:null,workspaces:[],workspaceId:null};
 // On-page replacements for the browser's confirm() and prompt() boxes.
 // uiConfirm resolves true/false; uiPrompt resolves the entered text, or null when cancelled.
@@ -98,15 +123,48 @@ function page(name){if(dirty && name!=='editor'){uiConfirm('You have unsaved cha
 document.querySelectorAll('.nav').forEach(x=>x.onclick=()=>page(x.dataset.page));
 async function loadSettings(){try{let s=await api('/api/settings');$('model').value=s.model;$('keyStatus').textContent=`Claude: ${s.claude_configured?'configured':'not configured'}  ·  SerpApi: ${s.serpapi_configured?'configured':'not configured'}`;}catch(e){toast(e.message)}}
 $('saveSettings').onclick=async()=>{try{await api('/api/settings',{anthropic_key:$('claudeKey').value,serpapi_key:$('serpKey').value,model:$('model').value});$('claudeKey').value='';$('serpKey').value='';await loadSettings();toast('Settings saved on this computer.')}catch(e){toast(e.message)}};
-$('files').onchange=()=>{$('fileNames').textContent=[...$('files').files].map(f=>f.name).join(' · ')};
+/* Supporting documents: one row per file with size and a remove button; oversize files are flagged before Generate. */
+(()=>{
+ const input=$('files'),box=$('fileNames'),LIMIT=8*1024*1024,MAX=10;let picked=[];
+ const canSet=(()=>{try{return !!new DataTransfer().items}catch(e){return false}})();
+ const key=f=>f.name+'|'+f.size+'|'+f.lastModified;
+ const size=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(n<10240?1:0)+' KB':(n/1048576).toFixed(1)+' MB';
+ function sync(){if(!canSet)return;const data=new DataTransfer();picked.forEach(f=>data.items.add(f));input.files=data.files}
+ function render(){
+  box.textContent='';box.classList.toggle('ls-files-on',picked.length>0);if(!picked.length)return;
+  const over=picked.filter(f=>f.size>LIMIT).length,extra=Math.max(0,picked.length-MAX);
+  const head=document.createElement('p');head.className='ls-files-head';
+  head.textContent=picked.length+(picked.length===1?' file':' files')+' · '+size(picked.reduce((sum,f)=>sum+f.size,0));
+  const list=document.createElement('ul');list.className='ls-files';
+  picked.forEach(file=>{
+   const row=document.createElement('li'),name=document.createElement('span'),meta=document.createElement('span');
+   const big=file.size>LIMIT;if(big)row.className='is-over';
+   name.className='ls-file-name';name.textContent=file.name;
+   meta.className='ls-file-size';meta.textContent=size(file.size)+(big?' · over 8 MB':'');
+   row.append(name,meta);
+   if(canSet){const remove=document.createElement('button');remove.type='button';remove.className='ls-file-remove';remove.textContent='×';remove.title='Remove';remove.setAttribute('aria-label','Remove '+file.name);
+    remove.onclick=()=>{picked=picked.filter(f=>f!==file);sync();render()};row.append(remove)}
+   list.append(row);
+  });
+  box.append(head,list);
+  if(over||extra){const note=document.createElement('p');note.className='ls-files-note';note.setAttribute('role','alert');
+   note.textContent=[over?(over===1?'1 file is':over+' files are')+' larger than 8 MB and cannot be uploaded.':'',extra?'Up to 10 files are allowed — remove '+extra+'.':''].filter(Boolean).join(' ')+(canSet?'':' Choose your files again without '+(over?'the large ones':'the extras')+'.');
+   box.append(note)}
+ }
+ input.onchange=()=>{
+  const chosen=[...input.files];
+  if(canSet){const seen=new Set(picked.map(key));chosen.forEach(f=>{if(!seen.has(key(f))){seen.add(key(f));picked.push(f)}})}else picked=chosen;
+  sync();render();
+ };
+})();
 function readFile(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,data:reader.result.split(',')[1]});reader.onerror=()=>reject(new Error(`Could not read ${file.name}.`));reader.readAsDataURL(file)})}
 async function followJob(jobId){
  sessionStorage.setItem('leadstrategus_active_job',jobId);
- busy(true,'Preparing your proposal','Your proposal is being processed. You can refresh this page to reconnect to the job.');
+ busy(true,'Preparing your proposal','Your proposal is being processed. You can refresh this page to reconnect to the job.');busySteps();
  try{
   for(;;){
    const job=await api('/api/jobs/'+encodeURIComponent(jobId));
-   $('busyText').textContent=job.message||'Processing your proposal...';
+   $('busyText').textContent=job.message||'Processing your proposal...';busySteps(job.message,job.status);
    if(job.status==='awaiting_review'){
     const review=await requestJson('/api/jobs/'+encodeURIComponent(jobId)+'/review');
     const a=review.analysis||{};const refs=(review.references||[]).map(r=>'• '+r.name+' — '+r.reason).join('\n');
@@ -119,7 +177,7 @@ async function followJob(jobId){
      'Research notes: '+((review.warnings||[]).join('; ')||'None.')].join('\n\n');
     busy(false);
     const proceed=await uiConfirm('Review Claude’s analysis and selected references:\n\n'+details+'\n\nContinue and draft the proposal?',{kicker:'ANALYSIS READY',title:'Review Claude’s analysis',sections:true,confirmLabel:'Continue drafting',cancelLabel:'Cancel drafting'});
-    busy(true,proceed?'Continuing your proposal':'Saving your analysis','Please wait...');
+    busy(true,proceed?'Continuing your proposal':'Saving your analysis','Please wait...');if(proceed)busySteps('Waiting to draft');
     await requestJson('/api/jobs/'+encodeURIComponent(jobId)+(proceed?'/continue':'/cancel'),'POST',{});
     if(!proceed){sessionStorage.removeItem('leadstrategus_active_job');const p=await api('/api/proposal/'+encodeURIComponent(job.proposal_id));openProposal(p);toast('Drafting cancelled. Your input and analysis were saved.');return;}
     continue;
@@ -144,7 +202,8 @@ $('generate').onclick=async()=>{
  if(!client||(!notes&&!files.length))return toast('Enter a client name and add notes or a document.');
  if(files.length>10||files.some(x=>x.size>8*1024*1024))return toast('Upload up to 10 files, each no larger than 8 MB.');
  if(sessionStorage.getItem('leadstrategus_active_job'))return toast('A proposal job is already running in this browser. Refresh to reconnect.');
- busy(true,'Starting your proposal','Reading your input and starting the workflow...');
+ sessionStorage.setItem('leadstrategus_active_job_research',$('research').checked?'1':'0');
+ busy(true,'Starting your proposal','Reading your input and starting the workflow...');busySteps('Reading client material');
  try{
   let uploaded=await Promise.all(files.map(readFile));
   const result=await api('/api/generate',{client,notes,files:uploaded,research:$('research').checked,category:$('category').value});

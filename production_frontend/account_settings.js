@@ -147,6 +147,9 @@
       const name = typeof data.display_name === 'string' ? data.display_name.trim() : '';
       welcome.textContent = name ? 'Welcome, ' + name : 'Welcome';
       welcome.hidden = false;
+      // Sidebar account label: show the display name when one is set; the email stays available as a tooltip.
+      const label = document.getElementById('accountEmail'), email = productionState.user.email || '', shown = name || email;
+      if (label && shown) { if (label.textContent !== shown) label.textContent = shown; label.title = email; }
     } catch (_) { /* Keep the rest of the website usable if the profile is unavailable. */ }
   }
   const accountEmail = document.getElementById('accountEmail');

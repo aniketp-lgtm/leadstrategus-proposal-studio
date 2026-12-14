@@ -394,7 +394,7 @@
   });
   const fonts = loadFonts();
   Promise.all([fonts, firstScreen]).then(() => requestAnimationFrame(reveal));
-  setTimeout(reveal, 2600);
+  setTimeout(reveal, 6000); // failsafe only; normally the curtain waits for the saved-session check
 
   // Sign-in stage follows the auth screen that production_shell.js shows and hides.
   let authCards = 0;

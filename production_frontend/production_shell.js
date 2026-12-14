@@ -197,5 +197,5 @@
   }
   try{await startSession()}catch{window.showSignIn()}
  }
- (async()=>{try{const r=await fetch('/api/auth/config',{cache:'no-store'});if(r.ok)passwordOnly=Boolean((await r.json()).password_only);}catch{}loginForm();boot();})();
+ (async()=>{try{const r=await fetch('/api/auth/config',{cache:'no-store'});if(r.ok)passwordOnly=Boolean((await r.json()).password_only);}catch{}app.setAttribute('inert','');boot();})();
 })();

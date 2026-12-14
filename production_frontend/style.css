@@ -654,6 +654,38 @@ main #editor .confirm-link:hover { transform: translateX(4px); border-color: var
 main #editor .ux-check { padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
 main #editor .ux-row { border-top: 1px solid var(--line); }
 main #editor .ux-context { background: var(--paper-2); color: var(--ink); border-radius: 8px; }
+/* Export entry: the one filled card in the ledger, so the way out of the editor is easy to find */
+main #editor aside.review-panel > .card.ls-export-card {
+  margin: 14px 0; border: 1.5px solid var(--cobalt); border-radius: 16px; overflow: hidden;
+  background: var(--cobalt-tint);
+  transition: background-color .4s var(--ease), box-shadow .4s var(--ease);
+}
+main #editor aside.review-panel > .ls-export-card .ls-review-menu > summary { padding: 18px 44px 18px 62px; }
+main #editor aside.review-panel > .ls-export-card .ls-review-menu > summary:hover { padding-left: 66px; background: color-mix(in srgb, var(--cobalt) 8%, transparent); }
+main #editor aside.review-panel > .ls-export-card .ls-review-menu > summary::before {
+  content: "↓"; position: absolute; left: 14px; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--cobalt); color: var(--on-cobalt); font: 700 17px/1 var(--sans);
+}
+main #editor aside.review-panel > .ls-export-card .ls-review-menu > summary .step { color: var(--cobalt); }
+main #editor aside.review-panel > .ls-export-card .ls-review-menu > summary .step::after { content: " · approve first"; }
+main #editor aside.review-panel > .ls-export-card .ls-review-menu > summary::after { right: 14px; border-color: var(--cobalt); }
+main #editor aside.review-panel > .ls-export-card .ls-review-content { padding: 2px 16px 18px; }
+/* Approved: downloads are enabled, so the card turns solid */
+main #editor aside.review-panel > .ls-export-card:has(#docx:not(:disabled)) { background: var(--cobalt); box-shadow: 0 14px 34px -16px var(--cobalt); }
+main #editor aside.review-panel > .ls-export-card:has(#docx:not(:disabled)) :is(h3, .small) { color: var(--on-cobalt); }
+main #editor aside.review-panel > .ls-export-card:has(#docx:not(:disabled)) .ls-review-menu > summary .step { color: var(--on-cobalt); opacity: .8; }
+main #editor aside.review-panel > .ls-export-card:has(#docx:not(:disabled)) .ls-review-menu > summary .step::after { content: " · ready"; }
+main #editor aside.review-panel > .ls-export-card:has(#docx:not(:disabled)) .ls-review-menu > summary::before { background: var(--on-cobalt); color: var(--cobalt); }
+main #editor aside.review-panel > .ls-export-card:has(#docx:not(:disabled)) .ls-review-menu > summary::after {
+  border-color: var(--on-cobalt);
+  background: linear-gradient(var(--on-cobalt), var(--on-cobalt)) center / 9px 1px no-repeat, linear-gradient(var(--on-cobalt), var(--on-cobalt)) center / 1px 9px no-repeat;
+}
+main #editor aside.review-panel > .ls-export-card .export-actions .secondary:not(:disabled) { background: var(--on-cobalt); border-color: var(--on-cobalt); color: var(--cobalt); }
+main #editor aside.review-panel > .ls-export-card .export-actions .secondary:not(:disabled):hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+@media (prefers-reduced-motion: no-preference) {
+  main #editor aside.review-panel > .ls-export-card:has(#docx:not(:disabled)) .ls-review-menu > summary::before { animation: ls-export-nudge 1.8s var(--ease) infinite; }
+}
+@keyframes ls-export-nudge { 50% { transform: translateY(3px); } }
 .export-actions { display: grid; gap: 8px; }
 .export-actions .secondary { justify-content: space-between; padding: 14px 18px; border-radius: 12px; }
 .export-actions .secondary:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--paper); }

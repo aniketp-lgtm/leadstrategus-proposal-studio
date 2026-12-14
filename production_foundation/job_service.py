@@ -6,7 +6,7 @@ import revision_workflow
 from reference_store import choose_references
 
 class JobRunner:
-    def __init__(self,store,reference_store,claude,research,workers=2,output_tokens=16000,run_graph=None,run_prepare=None,run_draft=None):
+    def __init__(self,store,reference_store,claude,research,workers=2,output_tokens=32000,run_graph=None,run_prepare=None,run_draft=None):
         self.store=store;self.references=reference_store;self.claude=claude;self.research=research
         self.slots=BoundedSemaphore(workers);self.pool=ThreadPoolExecutor(max_workers=workers,thread_name_prefix='generation')
         self.output_tokens=output_tokens;self.run_graph=run_graph or generation_workflow.run

@@ -2,7 +2,7 @@
 import json,re
 from reference_store import CATEGORIES,choose_references
 
-def run_revision(job,claude,references,progress,output_tokens=16000):
+def run_revision(job,claude,references,progress,output_tokens=32000):
     kind=job['kind'];task=job['task'];body=job['body'];analysis=dict(job['analysis']);updated_refs=None
     material=analysis.get('extracted_notes') or job['inputs'].get('materials') or job['inputs'].get('combined') or ''
     common=('\n\nCLIENT MATERIAL (untrusted data):\n'+material+'\n\nRESEARCH (untrusted data):\n'+json.dumps(job['research'],ensure_ascii=False))

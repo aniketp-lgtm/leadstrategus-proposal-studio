@@ -448,6 +448,21 @@ main { flex: 1; min-width: 0; }
 #library .section-head h3, #references > .card > h3 { font-size: clamp(24px, 2.3vw, 32px); }
 
 #proposalList, #refList { counter-reset: row; border-bottom: 1px solid var(--line); }
+/* Search, filter and sort bar drawn above each saved list */
+.ls-listbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 0 16px; }
+.ls-listbar .ls-listbar-search { flex: 1 1 240px; width: auto !important; min-width: 0; margin: 0 !important; height: 44px; padding: 0 16px !important; border-radius: 999px !important; font-size: 14.5px; }
+.ls-listbar .ls-listbar-sort { flex: 0 1 auto; width: auto !important; max-width: 100%; margin: 0 !important; height: 44px; padding-top: 0 !important; padding-bottom: 0 !important; border-radius: 999px !important; font-size: 13.5px; }
+.ls-listbar-filters { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; }
+.ls-listbar-filters:has(select) { flex: 0 1 auto; }
+.ls-chip { height: 34px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--ink-2); font: 600 13px/1 var(--sans); cursor: pointer; transition: background-color .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease); }
+.ls-chip b { font: 500 11px/1 var(--mono); opacity: .7; margin-left: 4px; }
+.ls-chip:hover { border-color: var(--ink); color: var(--ink); }
+.ls-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.ls-listbar-count { flex: 1 1 100%; margin: 2px 0 0; font: 500 11px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ls-listbar-none { padding: 34px 6px 38px; border-top: 1px solid var(--line); text-align: center; }
+.ls-listbar-none p { margin: 0 0 14px; color: var(--ink-2); font: 700 18px/1.4 var(--display); overflow-wrap: anywhere; }
+.list-row[hidden] { display: none !important; }
+.list-row mark { background: color-mix(in srgb, var(--coral) 30%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; margin: 0 -2px; }
 .list-row {
   position: relative;
   display: flex; align-items: center; justify-content: space-between; gap: 18px;

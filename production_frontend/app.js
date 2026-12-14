@@ -236,7 +236,78 @@ $('approve').onclick=async()=>{if(!current)return;if(!await uiConfirm('Have you 
 $('revise').onclick=async()=>{let instructions=$('instructions').value.trim();if(!instructions)return toast('Describe the changes you want first.');busy(true,'Revising your proposal','Claude is applying your requested changes. Your previous saved draft remains available if the revision fails.');try{current=await api(`/api/proposal/${current.id}/revise`,{body:$('body').value,instructions});$('body').value=current.body;$('instructions').value='';dirty=false;updateApproval();toast('Revision saved. Please review and approve again.')}catch(e){toast(e.message)}finally{busy(false)}};
 $('applyCategory').onclick=async()=>{if(!current)return;const selected=$('editCategory').value;if(selected===(current.analysis.category_id||'abm'))return toast('This category is already selected.');busy(true,'Adapting your proposal','Claude is reorganising the draft using the selected category. This may take a few minutes.');try{current=await api(`/api/proposal/${current.id}/category`,{body:$('body').value,category:selected});$('body').value=current.body;dirty=false;renderCategory();renderReview();updateApproval();toast('Category updated. Review and approve the revised draft.')}catch(e){toast(e.message)}finally{busy(false)}};
 $('docx').onclick=()=>{if(current&&!dirty)window.location=`/api/proposals/${current.id}/export/docx`};$('pdf').onclick=()=>{if(current&&!dirty)window.location=`/api/proposals/${current.id}/export/pdf`};
-async function loadList(){try{let list=await api('/api/proposals');$('proposalList').replaceChildren();if(!list.length){let e=document.createElement('div');e.className='empty';e.textContent='No saved proposals yet. Create your first draft to get started.';$('proposalList').append(e);return}for(const p of list){let row=document.createElement('div');row.className='list-row';let info=document.createElement('div'),title=document.createElement('strong'),sub=document.createElement('small'),button=document.createElement('button');title.textContent=p.client;sub.textContent=`${p.approved?'Approved':'Draft'} · Updated ${new Date(p.updated).toLocaleString()}`;button.className='secondary';button.textContent='Open proposal';button.onclick=async()=>{try{openProposal(await api('/api/proposal/'+p.id))}catch(e){toast(e.message)}};info.append(title,sub);row.append(info,button);if(p.role==='owner'){let remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.onclick=async()=>{if(!await uiConfirm('Permanently delete the proposal for '+p.client+'? Its versions, uploaded files and sharing access will also be deleted for everyone. A separate learned reference, if present, will remain in Reference proposals. This cannot be undone.',{title:'Delete proposal',confirmLabel:'Delete permanently',danger:true}))return;remove.disabled=true;try{await requestJson('/api/proposals/'+encodeURIComponent(p.id),'DELETE');if(current&&current.id===p.id){current=null;dirty=false}await loadList();toast('Proposal deleted.')}catch(e){toast(e.message);remove.disabled=false}};row.append(remove)}$('proposalList').append(row)}}catch(e){toast(e.message)}}$('refresh').onclick=loadList;
+/* Search, filter and sort for the saved lists. Works on rows already in the page, so no extra requests are made.
+   Rows carry data-name, data-status, data-status-label and data-time, set where each list is drawn. */
+function listTools(list,config){
+ const state={query:'',filter:'all',sort:config.sorts[0][0]};
+ const make=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text)node.textContent=text;return node};
+ const bar=make('div','ls-listbar');bar.setAttribute('role','search');
+ const input=make('input','ls-listbar-search');input.type='search';input.placeholder=config.placeholder;input.setAttribute('aria-label',config.placeholder);input.autocomplete='off';
+ const filters=make('div','ls-listbar-filters');
+ const sort=make('select','ls-listbar-sort');sort.setAttribute('aria-label','Sort '+config.noun[1]);config.sorts.forEach(([value,label])=>sort.add(new Option(label,value)));
+ const count=make('p','ls-listbar-count');count.setAttribute('role','status');
+ const none=make('div','ls-listbar-none'),noneText=make('p'),clear=make('button','secondary','Clear search');clear.type='button';none.append(noneText,clear);
+ bar.append(input,sort,filters,count);
+ const rows=()=>[...list.children].filter(node=>node.classList.contains('list-row'));
+ const time=row=>{const value=Date.parse(row.dataset.time||'');return Number.isNaN(value)?null:value};
+ const order={
+  new:(a,b)=>{const x=time(a),y=time(b);return x!==null&&y!==null&&x!==y?y-x:a.dataset.index-b.dataset.index},
+  old:(a,b)=>{const x=time(a),y=time(b);return x!==null&&y!==null&&x!==y?x-y:b.dataset.index-a.dataset.index},
+  name:(a,b)=>(a.dataset.name||'').localeCompare(b.dataset.name||'',undefined,{sensitivity:'base'})||a.dataset.index-b.dataset.index
+ };
+ function mark(row,query){
+  const title=row.querySelector('strong'),name=row.dataset.name||'';if(!title)return;
+  const at=query?name.toLowerCase().indexOf(query):-1;
+  if(at<0){if(title.childElementCount||title.textContent!==name)title.textContent=name;return}
+  const hit=make('mark','',name.slice(at,at+query.length));title.replaceChildren(name.slice(0,at),hit,name.slice(at+query.length));
+ }
+ function drawFilters(all){
+  const seen=new Map();all.forEach(row=>{const key=row.dataset.status||'';if(!key)return;const item=seen.get(key)||{label:row.dataset.statusLabel||key,count:0};item.count++;seen.set(key,item)});
+  if(state.filter!=='all'&&!seen.has(state.filter))state.filter='all';
+  const options=[['all',config.allLabel||'All',all.length],...[...seen].map(([key,item])=>[key,item.label,item.count])];
+  const focused=filters.contains(document.activeElement);filters.replaceChildren();
+  if(config.filterStyle==='select'){
+   const select=make('select','ls-listbar-sort');select.setAttribute('aria-label','Filter '+config.noun[1]);
+   options.forEach(([value,label,total])=>select.add(new Option(label+' ('+total+')',value)));select.value=state.filter;
+   select.onchange=()=>{state.filter=select.value;apply()};filters.append(select);if(focused)select.focus();
+  }else options.forEach(([value,label,total])=>{
+   const chip=make('button','ls-chip');chip.type='button';chip.setAttribute('aria-pressed',String(state.filter===value));chip.append(label+' ',make('b','',String(total)));
+   chip.onclick=()=>{state.filter=value;apply()};filters.append(chip);if(focused&&state.filter===value)chip.focus();
+  });
+ }
+ function apply(){
+  if(!productionState.user&&(state.query||state.filter!=='all')){state.query='';state.filter='all';input.value=''}
+  const all=rows();
+  if(!all.length){bar.remove();none.remove();observer.takeRecords();return}
+  all.forEach((row,index)=>{if(row.dataset.index===undefined)row.dataset.index=index});
+  drawFilters(all);
+  const query=state.query.trim().toLowerCase();let shown=0;
+  all.forEach(row=>{const match=(state.filter==='all'||row.dataset.status===state.filter)&&(!query||(row.dataset.name||'').toLowerCase().includes(query));row.hidden=!match;if(match)shown++;mark(row,match?query:'')});
+  [...all].sort(order[state.sort]||order.new).forEach(row=>list.append(row));
+  if(list.firstChild!==bar){const typing=document.activeElement===input;list.prepend(bar);if(typing)input.focus()}
+  const narrowed=query||state.filter!=='all';
+  count.textContent=(narrowed?shown+' of '+all.length:all.length)+' '+config.noun[all.length===1&&!narrowed?0:1];
+  if(shown)none.remove();else{noneText.textContent=query?'No '+config.noun[1]+' match “'+state.query.trim()+'”.':'No '+config.noun[1]+' in this filter.';clear.textContent=query?'Clear search':'Show all';list.append(none)}
+  observer.takeRecords();
+ }
+ const reset=()=>{state.query='';state.filter='all';input.value='';apply()};
+ const observer=new MutationObserver(apply);observer.observe(list,{childList:true});
+ input.addEventListener('input',()=>{state.query=input.value;apply()});
+ input.addEventListener('keydown',event=>{if(event.key==='Escape'&&input.value){event.preventDefault();state.query='';input.value='';apply()}});
+ sort.addEventListener('change',()=>{state.sort=sort.value;apply()});
+ clear.addEventListener('click',()=>{reset();input.focus()});
+ document.addEventListener('keydown',event=>{
+  if(event.key!=='/'||event.ctrlKey||event.metaKey||event.altKey||!bar.isConnected)return;
+  const target=event.target,section=list.closest('.page');
+  if(!section||!section.classList.contains('active')||document.querySelector('dialog[open]'))return;
+  if(target instanceof Element&&(target.closest('input,textarea,select,[contenteditable="true"]')))return;
+  event.preventDefault();input.focus();input.select();
+ });
+ apply();
+ return {reset};
+}
+async function loadList(){try{let list=await api('/api/proposals');$('proposalList').replaceChildren();if(!list.length){let e=document.createElement('div');e.className='empty';e.textContent='No saved proposals yet. Create your first draft to get started.';$('proposalList').append(e);return}for(const p of list){let row=document.createElement('div');row.className='list-row';let info=document.createElement('div'),title=document.createElement('strong'),sub=document.createElement('small'),button=document.createElement('button');row.dataset.name=p.client||'';row.dataset.status=p.approved?'approved':'draft';row.dataset.statusLabel=p.approved?'Approved':'Drafts';row.dataset.time=p.updated||'';title.textContent=p.client;sub.textContent=`${p.approved?'Approved':'Draft'} · Updated ${new Date(p.updated).toLocaleString()}`;button.className='secondary';button.textContent='Open proposal';button.onclick=async()=>{try{openProposal(await api('/api/proposal/'+p.id))}catch(e){toast(e.message)}};info.append(title,sub);row.append(info,button);if(p.role==='owner'){let remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.onclick=async()=>{if(!await uiConfirm('Permanently delete the proposal for '+p.client+'? Its versions, uploaded files and sharing access will also be deleted for everyone. A separate learned reference, if present, will remain in Reference proposals. This cannot be undone.',{title:'Delete proposal',confirmLabel:'Delete permanently',danger:true}))return;remove.disabled=true;try{await requestJson('/api/proposals/'+encodeURIComponent(p.id),'DELETE');if(current&&current.id===p.id){current=null;dirty=false}await loadList();toast('Proposal deleted.')}catch(e){toast(e.message);remove.disabled=false}};row.append(remove)}$('proposalList').append(row)}}catch(e){toast(e.message)}}$('refresh').onclick=loadList;
+{const tools=listTools($('proposalList'),{placeholder:'Search by client name',noun:['proposal','proposals'],sorts:[['new','Recently updated'],['old','Oldest first'],['name','Client A–Z']]});const workspace=$('workspaceSelect');if(workspace)workspace.addEventListener('change',tools.reset)}
 function clean(s){return s.replace(/\*\*|__|`/g,'').replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,'$1 ($2)')}
 function preview(){let target=$('preview');target.replaceChildren();target.className='pane proposal-preview active category-'+(current?.analysis?.category_id||'abm');let logo=document.createElement('img');logo.src='/logo.jpg';logo.alt='LeadStrategus';logo.className='preview-logo';target.append(logo);let lines=$('body').value.split('\n');for(let i=0;i<lines.length;i++){let line=lines[i].trim();if(!line)continue;let heading=line.match(/^(#{1,4})\s+(.*)/);if(heading){let el=document.createElement('h'+Math.min(3,heading[1].length));el.textContent=clean(heading[2]);target.append(el);continue}if(line.startsWith('|') && i+1<lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[i+1])){let table=document.createElement('table'),rows=[line];i++;while(i+1<lines.length&&lines[i+1].trim().startsWith('|'))rows.push(lines[++i].trim());rows.forEach((r,j)=>{let tr=document.createElement('tr');r.replace(/^\||\|$/g,'').split('|').forEach(x=>{let cell=document.createElement(j?'td':'th');cell.textContent=clean(x.trim());tr.append(cell)});table.append(tr)});target.append(table);continue}let bullet=line.match(/^[-*]\s+(.*)/);if(bullet){let el=document.createElement('p');el.textContent='• '+clean(bullet[1]);target.append(el);continue}let p=document.createElement('p');p.textContent=clean(line);target.append(p)}}
 document.querySelectorAll('.tab').forEach(x=>x.onclick=()=>{document.querySelectorAll('.tab').forEach(y=>y.classList.toggle('active',y===x));document.querySelectorAll('.pane').forEach(y=>y.classList.toggle('active',y.id===x.dataset.tab));if(x.dataset.tab==='preview')preview()});
@@ -313,7 +384,7 @@ if($('testKeys') && $('keyTestResults')){
     const list=$('refList');list.replaceChildren();
     if(!refs.length){const empty=document.createElement('p');empty.className='small';empty.textContent='No uploaded references yet. Built-in category examples are still available for automatic selection.';list.append(empty);return;}
     for(const ref of refs){
-      const row=document.createElement('div');row.className='list-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=ref.name;const sub=document.createElement('small');sub.textContent=(categories[ref.category]||ref.category)+' · '+Number(ref.characters).toLocaleString()+' characters';info.append(title,sub);
+      const row=document.createElement('div');row.className='list-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=ref.name;row.dataset.name=ref.name||'';row.dataset.status=ref.category||'';row.dataset.statusLabel=categories[ref.category]||ref.category||'';row.dataset.time=ref.created_at||'';const sub=document.createElement('small');sub.textContent=(categories[ref.category]||ref.category)+' · '+Number(ref.characters).toLocaleString()+' characters';info.append(title,sub);
       const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Remove';
       remove.onclick=async()=>{if(!await uiConfirm('Remove this saved reference? Existing drafts keep the example snapshot used when they were generated.',{title:'Remove reference',confirmLabel:'Remove',danger:true}))return;
         try{const response=await fetch('/api/reference-proposals/'+encodeURIComponent(ref.id),{method:'DELETE'});const value=await response.json();if(!response.ok)throw new Error(value.error||'Could not remove reference.');await loadReferences();toast('Reference removed.');}catch(e){toast(e.message)}};
@@ -323,6 +394,7 @@ if($('testKeys') && $('keyTestResults')){
   async function loadReferences(){try{refs=await api('/api/reference-proposals');updateSelector();renderList();$('refMessage').textContent='';}catch(e){$('refMessage').textContent='Could not load references: '+e.message;toast('Could not load reference proposals. Check that the updated backend is running.');}}
   $('refMode').addEventListener('change',()=>$('specificRefBox').hidden=$('refMode').value!=='specific');
   $('openReferences').onclick=()=>page('references');$('refRefresh').onclick=loadReferences;
+  listTools($('refList'),{placeholder:'Search by reference name',noun:['reference','references'],allLabel:'All categories',filterStyle:'select',sorts:[['new','Newest first'],['old','Oldest first'],['name','Name A–Z']]});
   $('refAdd').onclick=async()=>{
     const file=$('refFile').files[0];if(!file)return toast('Choose a proposal file first.');
     if(file.size>8*1024*1024)return toast('The reference file must be 8 MB or less.');

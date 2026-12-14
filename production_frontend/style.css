@@ -326,7 +326,9 @@ main { flex: 1; min-width: 0; }
 .ls-panel-brief .section-head { margin-bottom: 28px; padding-right: 30px; }
 .ls-panel-brief h3 { font-size: clamp(26px, 2.5vw, 36px); line-height: 1.1; letter-spacing: -.03em; }
 #create label:not(.check-row) { margin-top: 26px; }
-#create #notes { min-height: 240px; }
+/* Notes start compact and grow with their content up to the former full height, then scroll inside (sized in app.js). */
+#create #notes { min-height: 132px; max-height: 300px; height: 132px; resize: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; transition: height .28s var(--ease-out), border-color .2s, box-shadow .2s; }
+@media (prefers-reduced-motion: reduce) { #create #notes { transition: none; } }
 
 .reference-picker {
   background: var(--sage-tint) !important;

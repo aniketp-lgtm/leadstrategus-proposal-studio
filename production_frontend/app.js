@@ -123,6 +123,19 @@ function page(name){if(dirty && name!=='editor'){uiConfirm('You have unsaved cha
 document.querySelectorAll('.nav').forEach(x=>x.onclick=()=>page(x.dataset.page));
 async function loadSettings(){try{let s=await api('/api/settings');$('model').value=s.model;$('keyStatus').textContent=`Claude: ${s.claude_configured?'configured':'not configured'}  ·  SerpApi: ${s.serpapi_configured?'configured':'not configured'}`;}catch(e){toast(e.message)}}
 $('saveSettings').onclick=async()=>{try{await api('/api/settings',{anthropic_key:$('claudeKey').value,serpapi_key:$('serpKey').value,model:$('model').value});$('claudeKey').value='';$('serpKey').value='';await loadSettings();toast('Settings saved on this computer.')}catch(e){toast(e.message)}};
+/* Notes box: compact when empty, grows with the text up to its CSS max-height, then scrolls inside. */
+(()=>{
+ const box=$('notes');if(!box)return;
+ function fit(){
+  const style=getComputedStyle(box),min=parseFloat(style.minHeight)||0,max=parseFloat(style.maxHeight)||Infinity,before=box.offsetHeight,scroll=box.scrollTop;
+  box.style.transition='none';box.style.height='0px';
+  const target=Math.round(Math.min(max,Math.max(min,box.scrollHeight+box.offsetHeight-box.clientHeight)));
+  box.style.height=before+'px';void box.offsetHeight;box.style.transition='';box.style.height=target+'px';box.scrollTop=scroll;
+ }
+ ['input','change','focus'].forEach(name=>box.addEventListener(name,fit));
+ window.addEventListener('resize',fit);
+ fit();
+})();
 /* Supporting documents: one row per file with size and a remove button; oversize files are flagged before Generate. */
 (()=>{
  const input=$('files'),box=$('fileNames'),LIMIT=8*1024*1024,MAX=10;let picked=[];

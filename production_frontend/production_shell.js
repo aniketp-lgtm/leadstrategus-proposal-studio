@@ -52,7 +52,19 @@
   updateWorkspaceControls();
  }
  function selectedWorkspace(){return productionState.workspaces.find(w=>w.id===productionState.workspaceId)}
- function updateWorkspaceControls(){const w=selectedWorkspace();field('shareWorkspace').disabled=!w||w.role!=='owner';$('generate').disabled=!w||w.role==='viewer';$('generate').title=!w?'Create a workspace first.':w.role==='viewer'?'An editor or owner must create proposals.':'';}
+ /* First run: an account with no workspace sees one clear step instead of a form that cannot be submitted. */
+ function syncFirstRun(){
+  const create=field('create'),none=Boolean(productionState.user)&&!productionState.workspaces.length;let card=field('lsFirstRun');
+  create.classList.toggle('ls-no-workspace',none);
+  if(!none){if(card)card.remove();return}
+  if(card)return;
+  card=document.createElement('form');card.id='lsFirstRun';card.className='card ls-first-run';card.noValidate=true;
+  card.innerHTML='<p class="step">START HERE</p><h3>First, name your workspace</h3><p class="small">A workspace is where your team\u2019s proposals are kept. Create one to start your first proposal \u2014 you can add more workspaces or share access later.</p><label for="lsFirstRunName">Workspace name</label><input id="lsFirstRunName" maxlength="120" autocomplete="off" value="My workspace"><button class="primary" type="submit">Create workspace <span>\u2192</span></button><ol class="ls-first-run-steps" aria-label="What happens next"><li class="is-current"><b>1</b>Name your workspace</li><li><b>2</b>Describe the client</li><li><b>3</b>Generate the proposal</li></ol>';
+  card.onsubmit=async e=>{e.preventDefault();const name=field('lsFirstRunName').value.trim();if(!name){toast('Enter a workspace name.');field('lsFirstRunName').focus();return}
+   e.submitter.disabled=true;try{const w=await requestJson('/api/workspaces','POST',{name});await loadWorkspaces(w.id);toast('Workspace created. Now tell us about the client.');field('client').focus()}catch(err){toast(err.message)}finally{e.submitter.disabled=false}};
+  (create.querySelector('.two-col')||create.firstChild).before(card);
+ }
+ function updateWorkspaceControls(){syncFirstRun();const w=selectedWorkspace();field('shareWorkspace').disabled=!w||w.role!=='owner';$('generate').disabled=!w||w.role==='viewer';$('generate').title=!w?'Create a workspace first.':w.role==='viewer'?'An editor or owner must create proposals.':'';}
  async function startSession(){
   const me=await requestJson('/api/auth/me');productionState.user=me.user;await loadWorkspaces();
   field('accountEmail').textContent=me.user.email;field('accountDetail').textContent='Signed in as '+me.user.email;screen.hidden=true;screen.replaceChildren();app.removeAttribute('inert');

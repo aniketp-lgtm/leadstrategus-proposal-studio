@@ -39,7 +39,8 @@ def choose_references(plan,selection,candidates):
     mode=selection.get('mode','automatic')
     if mode=='automatic' and 'frozen_references' in selection:
         refs=selection['frozen_references']
-        if not refs or any(not x.get('body') for x in refs):raise ValueError('The reviewed reference snapshot is unavailable.')
+        # An empty snapshot is valid: the category had no saved reference when the analysis was reviewed.
+        if refs is None or any(not x.get('body') for x in refs):raise ValueError('The reviewed reference snapshot is unavailable.')
         return refs
     if mode in ('single','specific'):
         refs=selection.get('references') or []
@@ -61,7 +62,8 @@ def choose_references(plan,selection,candidates):
         ranked.append((len(overlap),item))
     # Database already supplies newest first. Python's stable sort preserves ties.
     ranked.sort(key=lambda x:x[0],reverse=True)
-    if not ranked:raise ValueError('No reference examples are available for the selected category.')
+    # No saved reference in this category: draft without an example instead of failing the job.
+    if not ranked:return []
     return [item for _,item in ranked[:2]]
 
 class ReferenceStore:

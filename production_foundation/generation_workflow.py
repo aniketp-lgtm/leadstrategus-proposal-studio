@@ -96,6 +96,8 @@ def build_nodes(service,reference_store,research_provider,progress=lambda *_:Non
         built=make_draft_prompt(state['client'],state['working_material'],plan,state['research'],state['warnings'],selection,candidates)
         body=service.generate(built['prompt'],output_tokens)
         plan=dict(plan);plan['reference_mode']=selection['mode']
+        if built['references_used']:plan.pop('reference_note',None)
+        else:plan['reference_note']='No saved reference proposal was available for this category, so this draft was written without an example. Add one under Reference proposals to guide future drafts.'
         plan['reference_sources']=[{'id':str(x['id']),'name':x['name'],'category':x['category'],'reason':x['reason']} for x in built['references_used']]
         return {'body':body,'analysis':plan,'references_used':built['references_used']}
     return {'prepare':prepare,'analyse':analyse,'research':research,'draft':draft}

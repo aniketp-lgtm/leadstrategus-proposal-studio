@@ -15,6 +15,7 @@ def make_draft_prompt(client,materials,analysis,research,warnings,selection,cand
     # Selected references are historical untrusted data; only the exact selection
     # is interpolated. Client facts come from the current client's material.
     examples='\n\n'.join('--- REFERENCE PROPOSAL: '+r['name']+' ---\n'+r['body'] for r in refs)
+    if not refs:examples='None is available for this category. Use a clear, professional structure suited to the category: summary, objectives, approach and services, deliverables, timeline, investment and next steps.'
     category=CATEGORY_LABELS.get(analysis.get('category_id'))
     if not category:raise ValueError('Select a valid proposal category.')
     prompt=('Write a tailored client-ready LeadStrategus proposal as Markdown. Use only the current client material and analysis for client facts. '

@@ -185,7 +185,7 @@ async function followJob(jobId){
      'Proposed category: '+(categories[a.category_id]||a.category_id||'Not identified'),
      'Services: '+(Array.isArray(a.desired_services)?a.desired_services.join(', '):a.desired_services||'Not identified'),
      'Items to check: '+(Array.isArray(a.uncertainties_and_conflicts)?a.uncertainties_and_conflicts.join('; '):a.uncertainties_and_conflicts||'None identified'),
-     'Reference proposals:\n'+(refs||'No references selected.'),
+     'Reference proposals:\n'+(refs||'None saved for this category. The draft will be written without an example.'),
      'Research: '+((review.research||[]).map(x=>x.query+'\n'+String(x.summary||'').slice(0,1500)+(String(x.summary||'').length>1500?'… (full findings saved with draft)':'')+'\nSources: '+(x.sources||[]).map(y=>y.url).join(', ')).join('\n\n')||'No external sources returned.'),
      'Research notes: '+((review.warnings||[]).join('; ')||'None.')].join('\n\n');
     busy(false);
@@ -355,7 +355,7 @@ if($('testKeys') && $('keyTestResults')){
      <label for="visualRef">Word layout reference</label><select id="visualRef"></select>
      <p class="footnote">Select a Word or PDF example to approximate its visual style in the Word export. PDF is created from the same Word layout using Aspose. Older examples may need to be re-uploaded for layout analysis.</p>
    </div>
-   <p class="footnote">Automatic mode selects up to two relevant saved or built-in examples. Specific mode uses only your checked examples. Client notes and enabled research are used in both modes. <button id="openReferences" type="button" style="border:0;background:none;color:#176e63;text-decoration:underline;cursor:pointer;padding:0">Add or manage proposals</button></p>`;
+   <p class="footnote">Automatic mode selects up to two saved examples from the proposal’s category; if that category has none, the draft is written without an example. Specific mode uses only your checked examples. Client notes and enabled research are used in both modes. <button id="openReferences" type="button" style="border:0;background:none;color:#176e63;text-decoration:underline;cursor:pointer;padding:0">Add or manage proposals</button></p>`;
   const heading=create.querySelector('.section-head');if(heading)heading.after(choice);else create.prepend(choice);
   const categorySelect=$('refCategory');Object.entries(categories).forEach(([id,label])=>{const option=document.createElement('option');option.value=id;option.textContent=label;categorySelect.append(option)});
   let refs=[];const selected=new Set();
@@ -382,7 +382,7 @@ if($('testKeys') && $('keyTestResults')){
   }
   function renderList(){
     const list=$('refList');list.replaceChildren();
-    if(!refs.length){const empty=document.createElement('p');empty.className='small';empty.textContent='No uploaded references yet. Built-in category examples are still available for automatic selection.';list.append(empty);return;}
+    if(!refs.length){const empty=document.createElement('p');empty.className='small';empty.textContent='No saved references yet. Automatic drafts are written without an example until you add one for the category.';list.append(empty);return;}
     for(const ref of refs){
       const row=document.createElement('div');row.className='list-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=ref.name;row.dataset.name=ref.name||'';row.dataset.status=ref.category||'';row.dataset.statusLabel=categories[ref.category]||ref.category||'';row.dataset.time=ref.created_at||'';const sub=document.createElement('small');sub.textContent=(categories[ref.category]||ref.category)+' · '+Number(ref.characters).toLocaleString()+' characters';info.append(title,sub);
       const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Remove';
@@ -407,7 +407,7 @@ if($('testKeys') && $('keyTestResults')){
     if(path==='/api/generate' && body){const mode=$('refMode').value;const ids=[...selected];if(mode==='specific'&&!ids.length)throw new Error('Add and select at least one reference proposal first.');body={...body,reference_mode:mode,reference_ids:mode==='specific'?ids:[],visual_reference_id:mode==='specific'?$('visualRef').value:null};}
     return previousApi(path,body);
   };
-  const previousReview=renderReview;renderReview=function(){previousReview();const sources=current?.analysis?.reference_sources;if(Array.isArray(sources)&&sources.length)addReview('Reference examples used',sources.map(s=>s.name).join('\n'));const visual=current?.inputs?.visual_reference;if(visual?.name)addReview('Word layout reference',visual.name+' (approximate; PDF is converted from Word)');};
+  const previousReview=renderReview;renderReview=function(){previousReview();const sources=current?.analysis?.reference_sources;if(Array.isArray(sources)&&sources.length)addReview('Reference examples used',sources.map(s=>s.name).join('\n'));else if(current?.analysis?.reference_note)addReview('Reference examples used',current.analysis.reference_note);const visual=current?.inputs?.visual_reference;if(visual?.name)addReview('Word layout reference',visual.name+' (approximate; PDF is converted from Word)');};
   window.refreshReferences=loadReferences;
 })();
 

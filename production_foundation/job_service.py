@@ -5,6 +5,12 @@ import generation_workflow
 import revision_workflow
 from reference_store import choose_references
 
+# Fixed, data-free messages that are safe to show to the user as written.
+SAFE_MESSAGES={'No reference examples are available for the selected category.',
+ 'The revised section did not preserve its heading; no changes were saved.',
+ 'The selected section must occur exactly once in the saved draft.',
+ 'No revision text was returned.'}
+
 class JobRunner:
     def __init__(self,store,reference_store,claude,research,workers=2,output_tokens=64000,run_graph=None,run_prepare=None,run_draft=None):
         self.store=store;self.references=reference_store;self.claude=claude;self.research=research
@@ -89,7 +95,7 @@ class JobRunner:
         except Exception as exc:
             # Do not save untrusted exception text, client data or secrets in job errors.
             message=str(exc)
-            if isinstance(exc,ValueError) and (message.startswith('Claude:') or message.startswith('Claude reached the ') or message.startswith('Claude input is ') or message=='No reference examples are available for the selected category.'):
+            if isinstance(exc,ValueError) and (message.startswith('Claude:') or message.startswith('Claude reached the ') or message.startswith('Claude input is ') or message in SAFE_MESSAGES):
                 safe=message[:400]
             else:safe='Generation failed. Your draft and client input remain saved; check the provider settings and retry.'
             try:self.store.fail(job_id,safe)

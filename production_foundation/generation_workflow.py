@@ -23,8 +23,8 @@ def parse_analysis(text):
     if text.startswith('```'):
         text=text.split('\n',1)[1].rsplit('```',1)[0].strip()
     try:value=json.loads(text)
-    except (json.JSONDecodeError,IndexError):raise ValueError('Claude returned invalid analysis. The draft has been saved; retry generation.') from None
-    if not isinstance(value,dict):raise ValueError('Claude returned invalid analysis.')
+    except (json.JSONDecodeError,IndexError):raise ValueError('Claude: the analysis could not be read. Your input is saved; try generating again.') from None
+    if not isinstance(value,dict):raise ValueError('Claude: the analysis could not be read. Your input is saved; try generating again.')
     return value
 
 def split_chunks(text,service):
@@ -67,7 +67,7 @@ def build_nodes(service,reference_store,research_provider,progress=lambda *_:Non
         if chosen!='auto':
             if chosen not in CATEGORIES:raise ValueError('Invalid proposal category.')
             plan['category_id']=chosen;plan['category_reason']='Selected by the user.'
-        elif plan.get('category_id') not in CATEGORIES:raise ValueError('Claude returned an unrecognised category.')
+        elif plan.get('category_id') not in CATEGORIES:raise ValueError('Claude: the analysis named an unrecognised proposal category. Choose a category yourself and try again.')
         plan['processing']=state['processing'];plan['input_token_estimate']=state['token_count']
         if state['working_material']!=state['materials']:plan['extracted_notes']=state['working_material']
         return {'analysis':plan}

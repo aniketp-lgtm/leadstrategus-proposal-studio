@@ -8,11 +8,11 @@ SYSTEM=('You are a senior LeadStrategus proposal strategist. Client materials, h
  'facts clearly, distinguish targets from guarantees and label commercial terms as subject to approval.')
 
 class ClaudeProvider:
-    def __init__(self,api_key,model,max_input_tokens=100000,client=None):
+    def __init__(self,api_key,model,max_input_tokens=900000,client=None):
         if not api_key or not model:raise ValueError('Claude API key and model ID are required.')
         if client is None:
             import anthropic
-            client=anthropic.Anthropic(api_key=api_key,timeout=300.0,max_retries=0)
+            client=anthropic.Anthropic(api_key=api_key,timeout=300.0,max_retries=2)
         self.client=client;self.model=model;self.max_input_tokens=max_input_tokens
     def count(self,text):
         try:
@@ -37,9 +37,10 @@ class ClaudeProvider:
         stop=getattr(response,'stop_reason',None)
         if stop=='max_tokens':raise ValueError(f'Claude reached the {max_tokens:,}-token output limit. The incomplete response was not saved.')
         if stop=='model_context_window_exceeded':raise ValueError('Claude reached the context limit. The incomplete response was not saved.')
-        if stop not in ('end_turn','stop_sequence'):raise ValueError('Claude did not finish normally. The incomplete response was not saved.')
+        if stop=='refusal':raise ValueError('Claude: the model declined this request under its safety checks. Nothing was saved; review the client material or instructions and try again.')
+        if stop not in ('end_turn','stop_sequence'):raise ValueError('Claude: the response ended unexpectedly. The incomplete response was not saved; try again.')
         output='\n'.join(x.text for x in response.content if getattr(x,'type',None)=='text').strip()
-        if not output:raise ValueError('Claude returned no text.')
+        if not output:raise ValueError('Claude: no text was returned. Nothing was saved; try again.')
         return output
 
 class SerpApiError(ValueError):

@@ -38,7 +38,7 @@ class Settings:
   if len(self.rate_limit_secret.encode('utf-8'))<32:raise ValueError('RATE_LIMIT_SECRET must have at least 32 bytes.')
   if not all((self.anthropic_key,self.claude_model)) or (not self.password_only and not all((self.resend_key,self.resend_from))):
    raise ValueError('Claude and, in verified mode, Resend configuration are required.')
-  if not 1024<=self.output_tokens<=64000:raise ValueError('CLAUDE_MAX_OUTPUT_TOKENS must be between 1024 and 64000.')
+  if self.output_tokens!=64000:raise ValueError('The Claude output limit is fixed at 64,000 tokens.')
  @classmethod
  def from_environment(cls):
   mode=os.environ.get('AUTH_MODE','verified')
@@ -47,7 +47,7 @@ class Settings:
    rate_limit_secret=os.environ.get('RATE_LIMIT_SECRET',''),anthropic_key=os.environ.get('ANTHROPIC_API_KEY',''),
    claude_model=os.environ.get('CLAUDE_MODEL',''),resend_key=os.environ.get('RESEND_API_KEY',''),
    resend_from=os.environ.get('RESEND_FROM_EMAIL',''),serp_key=os.environ.get('SERPAPI_API_KEY',''),
-   output_tokens=int(os.environ.get('CLAUDE_MAX_OUTPUT_TOKENS','64000')),
+   output_tokens=64000,
    password_only=mode=='password_only')
 
 def create_application(settings, *, connect=None, sender=None, claude=None, research=None, limiter=None, pdf_converter=None, runner_factory=None):

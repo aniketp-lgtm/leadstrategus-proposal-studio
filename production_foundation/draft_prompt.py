@@ -27,6 +27,8 @@ PROPOSAL_RULES=(
  'deliverables and investment. Do not present them as options or phases of one programme unless the client material says so.\n'
  '7. Separate what was agreed from what was only discussed. Present as scope or commitment only what was agreed. Do not turn exploratory remarks into commitments; '
  'list them under INTERNAL REVIEW as "Discussed but not agreed", and list decisions still open as "Open decisions".\n'
+ '7a. Entries under consultant_confirmed in the ANALYSIS were entered by the LeadStrategus consultant after the meeting. They are authoritative: '
+ 'treat its currency, pricing, decisions and agreed points as agreed, and prefer them over the client material and over approved list prices where they differ.\n'
  'Language and positioning\n'
  '8. Write in a confident, consultative, natural business tone. Give recommendations as recommendations with a short reason '
  '(for example "Recommended target market and ICP", not "Recommended ICP, to be validated").\n'

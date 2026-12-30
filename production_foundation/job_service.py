@@ -44,11 +44,11 @@ class JobRunner:
             raise
         finally:
             if not scheduled:self.slots.release()
-    def resume(self,user_id,job_id):
+    def resume(self,user_id,job_id,confirmed=None):
         if not self.slots.acquire(blocking=False):raise RuntimeError('The generator is busy. Try again when a job finishes.')
         resumed=False;scheduled=False
         try:
-            resumed=self.store.resume(user_id,job_id)
+            resumed=self.store.resume(user_id,job_id,confirmed)
             if not resumed:return False
             self.pool.submit(self._execute,job_id);scheduled=True
             return True

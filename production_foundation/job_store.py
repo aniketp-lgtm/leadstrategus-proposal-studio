@@ -88,17 +88,20 @@ class JobStore:
                 WHERE s.proposal_id=p.id AND s.user_id=%s))''',(job_id,user_id,user_id)).fetchone()
             if not row:return None
             analysis=obj(row['analysis']) or {};inputs=obj(row['inputs']) or {}
-            return {'proposal_id':row['proposal_id'],'analysis':{k:analysis.get(k) for k in ('client_objective','target_market','desired_services','category_id','category_reason','uncertainties_and_conflicts')},
+            return {'proposal_id':row['proposal_id'],'analysis':{k:analysis.get(k) for k in ('client_objective','target_market','desired_services','category_id','category_reason','uncertainties_and_conflicts',
+                'agreed_points','discussed_not_agreed','open_decisions','stated_currency')},
                 'references':[{'id':str(r['id']),'name':r['name'],'category':r['category'],'reason':r.get('reason','')} for r in inputs.get('reference_snapshot',[])],
                 'research':obj(row['research']) or [],'warnings':obj(row['warnings']) or []}
-    def resume(self,user_id,job_id):
+    def resume(self,user_id,job_id,confirmed=None):
         with self.connect() as c:
-            row=c.execute('''SELECT j.id,p.version,t.base_version FROM jobs j JOIN proposals p ON p.id=j.proposal_id
+            row=c.execute('''SELECT j.id,j.proposal_id,p.version,t.base_version FROM jobs j JOIN proposals p ON p.id=j.proposal_id
                 JOIN job_tasks t ON t.job_id=j.id WHERE j.id=%s AND j.status='awaiting_review' AND t.kind='prepare'
                 AND (EXISTS (SELECT 1 FROM workspace_members m WHERE m.workspace_id=p.workspace_id AND m.user_id=%s AND m.role IN ('owner','editor'))
                 OR EXISTS (SELECT 1 FROM proposal_shares s WHERE s.proposal_id=p.id AND s.user_id=%s AND s.role='editor')) FOR UPDATE''',
                 (job_id,user_id,user_id)).fetchone()
             if not row or row['version']!=row['base_version']:return False
+            # The consultant's answers travel with the analysis; the version is unchanged so the draft task still matches.
+            if confirmed:c.execute("UPDATE proposals SET analysis=analysis||%s::jsonb WHERE id=%s",(dumps({'consultant_confirmed':confirmed}),row['proposal_id']))
             c.execute("UPDATE job_tasks SET kind='draft' WHERE job_id=%s",(job_id,))
             c.execute("UPDATE jobs SET status='queued',message='Waiting to draft',created_by=%s,updated_at=%s WHERE id=%s",(user_id,now(),job_id))
             return True

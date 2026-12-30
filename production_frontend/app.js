@@ -56,6 +56,7 @@ const uiDialog=(()=>{
    const kicker=document.createElement('p');kicker.className='step';kicker.textContent=options.kicker||(input?'YOUR INPUT':'PLEASE CONFIRM');
    const title=document.createElement('h3');title.textContent=options.title||'Are you sure?';title.id='lsDialogTitle';dialog.setAttribute('aria-labelledby','lsDialogTitle');
    const content=document.createElement('div');content.className='ls-dialog-body';content.id='lsDialogBody';body(content,options.message,options.sections);
+   const collect=typeof options.build==='function'?options.build(content):null;
    if(!input)dialog.setAttribute('aria-describedby','lsDialogBody');
    form.append(kicker,title,content);
    let field=null;
@@ -66,7 +67,7 @@ const uiDialog=(()=>{
    actions.append(cancel,accept);form.append(actions);dialog.append(form);document.body.append(dialog);
    let settled=false;
    const finish=value=>{if(settled)return;settled=true;if(dialog.open)dialog.close();dialog.remove();resolve(value);};
-   form.addEventListener('submit',event=>{event.preventDefault();finish(input?field.value:true);});
+   form.addEventListener('submit',event=>{event.preventDefault();finish(input?field.value:collect?collect():true);});
    cancel.addEventListener('click',()=>finish(input?null:false));
    dialog.addEventListener('cancel',event=>{event.preventDefault();finish(input?null:false);});
    dialog.addEventListener('close',()=>finish(input?null:false));
@@ -76,6 +77,31 @@ const uiDialog=(()=>{
  }
  return options=>{const next=queue.then(()=>open(options));queue=next.catch(()=>{});return next;};
 })();
+// The questions a consultant answers before drafting: currency, price per service, what was agreed and open decisions.
+function reviewQuestions(a){
+ const services={abm:['abm'],event:['event'],combined:['abm','event'],advisory:['advisory'],intelligence:['intelligence']}[a.category_id]||[];
+ const labels={abm:'Account-based lead generation',event:'Event or tradeshow lead generation',advisory:'Account intelligence and advisory',intelligence:'One-time data delivery'};
+ const list=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).slice(0,30):[];
+ return container=>{
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  const box=el('section','ls-confirm');box.append(el('p','step','CONFIRM BEFORE DRAFTING'),el('p','ls-confirm-hint','Claude uses only what is in your notes or confirmed here. Leave a price blank and the proposal shows it as [TO CONFIRM].'));
+  const field=(label,control)=>{const wrap=el('label','ls-confirm-field');wrap.append(el('span','',label),control);box.append(wrap);return control;};
+  const currency=el('select');for(const c of ['','USD','INR','EUR','GBP','AED','AUD','SGD']){const o=el('option','',c||'Not decided yet');o.value=c;currency.append(o);}
+  const stated=String(a.stated_currency||'').toUpperCase();currency.value=[...currency.options].some(o=>o.value&&stated.includes(o.value))?[...currency.options].find(o=>o.value&&stated.includes(o.value)).value:'';
+  field('Currency for the whole proposal',currency);
+  const prices={};for(const s of services){const input=el('input');input.type='text';input.maxLength=500;input.placeholder=s==='event'?'e.g. 5,500 per event':s==='intelligence'?'e.g. 1,00,000 for 300 accounts':'e.g. 3,000 per month for 3 months';prices[s]=field('Agreed price and duration: '+labels[s],input);}
+  const ticks=[];const discussed=list(a.discussed_not_agreed);
+  if(discussed.length){box.append(el('p','ls-confirm-label','Discussed but not agreed. Tick anything that was agreed.'));
+   for(const item of discussed){const wrap=el('label','ls-confirm-tick');const cb=el('input');cb.type='checkbox';wrap.append(cb,el('span','',item));box.append(wrap);ticks.push([cb,item]);}}
+  const answers=[];const open=list(a.open_decisions);
+  if(open.length){box.append(el('p','ls-confirm-label','Open decisions. Answer any you can; the rest stay open.'));
+   for(const q of open){const input=el('input');input.type='text';input.maxLength=1000;input.placeholder='Your decision (optional)';answers.push([field(q,input),q]);}}
+  const notes=el('textarea');notes.rows=2;notes.maxLength=4000;notes.placeholder='Optional';field('Anything else Claude should know',notes);
+  container.append(box);
+  return()=>{const pricing={};for(const s in prices)if(prices[s].value.trim())pricing[s]=prices[s].value.trim();
+   return {currency:currency.value,pricing,agreed:ticks.filter(t=>t[0].checked).map(t=>t[1]),decisions:answers.filter(x=>x[0].value.trim()).map(x=>({question:x[1].slice(0,500),answer:x[0].value.trim()})),notes:notes.value.trim()};};
+ };
+}
 function uiConfirm(message,options={}){return uiDialog({...options,message});}
 function uiPrompt(message,options={}){return uiDialog({...options,message,input:options.input||''});}
 
@@ -184,14 +210,15 @@ async function followJob(jobId){
     const details=['Client objective: '+(a.client_objective||'Not identified'),'Target market: '+(a.target_market||'Not identified'),
      'Proposed category: '+(categories[a.category_id]||a.category_id||'Not identified'),
      'Services: '+(Array.isArray(a.desired_services)?a.desired_services.join(', '):a.desired_services||'Not identified'),
+     'Agreed points: '+(Array.isArray(a.agreed_points)&&a.agreed_points.length?a.agreed_points.join('; '):'None identified'),
      'Items to check: '+(Array.isArray(a.uncertainties_and_conflicts)?a.uncertainties_and_conflicts.join('; '):a.uncertainties_and_conflicts||'None identified'),
      'Reference proposals:\n'+(refs||'None saved for this category. The draft will be written without an example.'),
      'Research: '+((review.research||[]).map(x=>x.query+'\n'+String(x.summary||'').slice(0,1500)+(String(x.summary||'').length>1500?'… (full findings saved with draft)':'')+'\nSources: '+(x.sources||[]).map(y=>y.url).join(', ')).join('\n\n')||'No external sources returned.'),
      'Research notes: '+((review.warnings||[]).join('; ')||'None.')].join('\n\n');
     busy(false);
-    const proceed=await uiConfirm('Review Claude’s analysis and selected references:\n\n'+details+'\n\nContinue and draft the proposal?',{kicker:'ANALYSIS READY',title:'Review Claude’s analysis',sections:true,confirmLabel:'Continue drafting',cancelLabel:'Cancel drafting'});
+    const proceed=await uiConfirm('Review Claude’s analysis and selected references:\n\n'+details,{kicker:'ANALYSIS READY',title:'Review Claude’s analysis',sections:true,confirmLabel:'Continue drafting',cancelLabel:'Cancel drafting',build:reviewQuestions(a)});
     busy(true,proceed?'Continuing your proposal':'Saving your analysis','Please wait...');if(proceed)busySteps('Waiting to draft');
-    await requestJson('/api/jobs/'+encodeURIComponent(jobId)+(proceed?'/continue':'/cancel'),'POST',{});
+    await requestJson('/api/jobs/'+encodeURIComponent(jobId)+(proceed?'/continue':'/cancel'),'POST',proceed&&typeof proceed==='object'?proceed:{});
     if(!proceed){sessionStorage.removeItem('leadstrategus_active_job');const p=await api('/api/proposal/'+encodeURIComponent(job.proposal_id));openProposal(p);toast('Drafting cancelled. Your input and analysis were saved.');return;}
     continue;
    }

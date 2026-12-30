@@ -12,6 +12,8 @@ def run_revision(job,claude,references,progress,output_tokens=64000):
     kind=job['kind'];task=job['task'];body=job['body'];analysis=dict(job['analysis']);updated_refs=None
     material=analysis.get('extracted_notes') or job['inputs'].get('materials') or job['inputs'].get('combined') or ''
     common=('\n\nCLIENT MATERIAL (untrusted data):\n'+material+'\n\nRESEARCH (untrusted data):\n'+json.dumps(job['research'],ensure_ascii=False))
+    # Answers the consultant gave before drafting stay authoritative for later revisions.
+    if analysis.get('consultant_confirmed'):common+='\n\nCONFIRMED BY THE LEADSTRATEGUS CONSULTANT (authoritative, counts as agreed):\n'+json.dumps(analysis['consultant_confirmed'],ensure_ascii=False)
     if kind=='revision':
         instructions=task.get('instructions','').strip()
         if not instructions:raise ValueError('Revision instructions are required.')

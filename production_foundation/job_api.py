@@ -18,6 +18,27 @@ class RevisionRequest(BaseModel):
     instructions:str=Field(default='',max_length=20000)
     section:str=Field(default='',max_length=500000)
     category:str=''
+class Decision(BaseModel):
+    question:str=Field(default='',max_length=500)
+    answer:str=Field(default='',max_length=1000)
+class Confirmation(BaseModel):
+    # What the consultant confirms in the analysis review before drafting starts.
+    currency:str=Field(default='',max_length=12)
+    pricing:dict[str,str]=Field(default_factory=dict)
+    agreed:list[str]=Field(default_factory=list,max_length=30)
+    decisions:list[Decision]=Field(default_factory=list,max_length=30)
+    notes:str=Field(default='',max_length=4000)
+    def cleaned(self):
+        out={}
+        if self.currency.strip():out['currency']=self.currency.strip()
+        pricing={k:v.strip()[:1000] for k,v in self.pricing.items() if k in ('abm','event','advisory','intelligence') and v.strip()}
+        if pricing:out['pricing']=pricing
+        agreed=[x.strip()[:500] for x in self.agreed if x.strip()]
+        if agreed:out['agreed_after_review']=agreed
+        decisions=[{'question':d.question.strip(),'answer':d.answer.strip()} for d in self.decisions if d.question.strip() and d.answer.strip()]
+        if decisions:out['decisions']=decisions
+        if self.notes.strip():out['notes']=self.notes.strip()
+        return out
 class GenerateRequest(BaseModel):
     client:str=Field(min_length=1,max_length=200)
     notes:str=Field(default='',max_length=2000000)
@@ -89,10 +110,10 @@ def make_job_router(auth_service,store,runner,references,workspace_store):
         if not result:raise HTTPException(404,'Review not found or access denied.')
         return result
     @router.post('/jobs/{job_id}/continue',status_code=202)
-    def continue_job(job_id:UUID,request:Request):
+    def continue_job(job_id:UUID,request:Request,data:Confirmation|None=None):
         if request.headers.get('origin')!=auth_service.config.app_url.rstrip('/'):raise HTTPException(403,'Invalid request origin.')
         user=current(request)
-        try:started=runner.resume(user,str(job_id))
+        try:started=runner.resume(user,str(job_id),data.cleaned() if data else None)
         except RuntimeError:raise HTTPException(503,'The generator could not start. Try again shortly.')
         if not started:raise HTTPException(409,'Review is no longer available, the proposal changed, or access was removed.')
         return {'ok':True}

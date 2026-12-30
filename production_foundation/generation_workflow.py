@@ -58,6 +58,9 @@ def build_nodes(service,reference_store,research_provider,progress=lambda *_:Non
         progress('Analysing client requirements')
         prompt=('Analyse this client material. Return only JSON with client_name, client_objective, offerings (array), '
           'target_market, desired_services (array), relevant_deliverable_ideas (array), known_commercial_details (array), '
+          'agreed_points (array: scope and commercial decisions the material shows were agreed), '
+          'discussed_not_agreed (array: ideas or options raised without a decision), open_decisions (array), '
+          'stated_currency (the currency in which prices were quoted or discussed, or an empty string), '
           'uncertainties_and_conflicts (array), category_id, category_reason and research_queries (up to three). '
           'category_id must be one of abm, event, combined, advisory, intelligence. Use combined for ABM plus events, '
           'event for events only, intelligence for one-time data, advisory for ongoing account advisory, abm for ongoing ABM. '

@@ -50,6 +50,29 @@ def inline_segments(text):
  chunk=text[pos:].replace('`','')
  if chunk:yield chunk, state['b'] or md['bold'], state['i'] or md['italic'], state['u'], state['font'], state['size']
 
+# Markdown links and bare web addresses become clickable links in exports.
+LINK=re.compile(r'\[([^\]\n]+)\]\((https?://[^\s)]+)\)|(https?://[^\s<>\]\[)]+)')
+def link_parts(text):
+ """Yield (text, url) pieces; url is None for ordinary text."""
+ pos=0
+ for m in LINK.finditer(text):
+  label,url=(m.group(1),m.group(2)) if m.group(2) else (m.group(3),m.group(3))
+  end=m.end()
+  if not m.group(2):
+   trimmed=url.rstrip('.,;:!?\'"*_');end-=len(url)-len(trimmed);label=url=trimmed
+  if m.start()>pos:yield text[pos:m.start()],None
+  yield label,url
+  pos=end
+ if pos<len(text):yield text[pos:],None
+
+def hyperlink(paragraph,runs,url):
+ """Wrap runs already added to the paragraph in a clickable external link."""
+ rid=paragraph.part.relate_to(url,'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink',is_external=True)
+ link=OxmlElement('w:hyperlink');link.set(qn('r:id'),rid);link.set(qn('w:history'),'1')
+ for run in runs:
+  run.font.color.rgb=RGBColor.from_string('0563C1');run.underline=True;link.append(run._r)
+ paragraph._p.append(link)
+
 def inline_plain(text):
  return ''.join(x[0] for x in inline_segments(text)).strip()
 
@@ -83,12 +106,15 @@ def parse_blocks(text):
  return out
 
 def add_runs(paragraph, text, size=None, color=None, bold=False):
- for chunk,is_bold,is_italic,is_underline,font,chosen_size in inline_segments(text):
-  run=paragraph.add_run(chunk);run.bold=is_bold or bold;run.italic=is_italic;run.underline=is_underline
-  if chosen_size:run.font.size=Pt(float(chosen_size))
-  elif size:run.font.size=Pt(size)
-  if color:run.font.color.rgb=RGBColor.from_string(color)
-  run.font.name=font or 'Arial'
+ for part,url in link_parts(text):
+  runs=[]
+  for chunk,is_bold,is_italic,is_underline,font,chosen_size in inline_segments(part):
+   run=paragraph.add_run(chunk);run.bold=is_bold or bold;run.italic=is_italic;run.underline=is_underline
+   if chosen_size:run.font.size=Pt(float(chosen_size))
+   elif size:run.font.size=Pt(size)
+   if color:run.font.color.rgb=RGBColor.from_string(color)
+   run.font.name=font or 'Arial';runs.append(run)
+  if url and runs:hyperlink(paragraph,runs,url)
 
 def shade(cell, color):
  tcPr=cell._tc.get_or_add_tcPr();shd=tcPr.find(qn('w:shd'))
@@ -165,15 +191,19 @@ def register_pdf_fonts():
 
 def rich(text):
  pieces=[]
- for chunk,bold,italic,underline,font,chosen_size in inline_segments(text):
-  chunk=escape(chunk)
-  if bold:chunk='<b>'+chunk+'</b>'
-  if italic:chunk='<i>'+chunk+'</i>'
-  if underline:chunk='<u>'+chunk+'</u>'
-  if font or chosen_size:
-   attrs=(' name="'+PDF_FONTS.get(font,'Helvetica')+'"' if font else '')+(' size="'+str(chosen_size)+'"' if chosen_size else '')
-   chunk='<font'+attrs+'>'+chunk+'</font>'
-  pieces.append(chunk)
+ for part,url in link_parts(text):
+  inner=[]
+  for chunk,bold,italic,underline,font,chosen_size in inline_segments(part):
+   chunk=escape(chunk)
+   if bold:chunk='<b>'+chunk+'</b>'
+   if italic:chunk='<i>'+chunk+'</i>'
+   if underline:chunk='<u>'+chunk+'</u>'
+   if font or chosen_size:
+    attrs=(' name="'+PDF_FONTS.get(font,'Helvetica')+'"' if font else '')+(' size="'+str(chosen_size)+'"' if chosen_size else '')
+    chunk='<font'+attrs+'>'+chunk+'</font>'
+   inner.append(chunk)
+  joined=''.join(inner)
+  pieces.append('<a href="'+escape(url,{'"':'&quot;'})+'" color="#0563C1"><u>'+joined+'</u></a>' if url and joined else joined)
  return ''.join(pieces)
 
 def export_pdf(body,key,client):

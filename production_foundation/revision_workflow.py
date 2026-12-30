@@ -1,11 +1,11 @@
 """Produce a revision from a saved proposal snapshot without importing extra examples."""
 import json,re
 from reference_store import CATEGORIES,choose_references
-from draft_prompt import PROPOSAL_RULES
+from draft_prompt import PROPOSAL_RULES,RESEARCH_RULES
 from approved_content import approved_block
 
 # The reviser's own instructions may supply prices or decisions; everything else follows the standing rules.
-RULES=('\n\n'+PROPOSAL_RULES+'Prices, terms and decisions given in the INSTRUCTIONS count as agreed. '
+RULES=('\n\n'+PROPOSAL_RULES+'\n'+RESEARCH_RULES+'\n'+'Prices, terms and decisions given in the INSTRUCTIONS count as agreed. '
  'Apply these rules to the text you change; do not rewrite unrelated content to fit them.')
 
 def run_revision(job,claude,references,progress,output_tokens=64000):

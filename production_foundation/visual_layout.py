@@ -105,11 +105,15 @@ def extract_profile(filename,raw):
 def _alignment(value):return {'left':WD_ALIGN_PARAGRAPH.LEFT,'center':WD_ALIGN_PARAGRAPH.CENTER,'right':WD_ALIGN_PARAGRAPH.RIGHT}.get(value,WD_ALIGN_PARAGRAPH.LEFT)
 
 def _apply_runs(p,text,default_font,default_size=None,default_bold=False,color=None):
- for chunk,bold,italic,underline,font,size in layouts.inline_segments(text):
-  run=p.add_run(chunk);run.font.name=_font_name(font or default_font);run.bold=bool(bold or default_bold);run.italic=bool(italic);run.underline=bool(underline)
-  use=size or default_size
-  if use:run.font.size=Pt(_bounded(use,10.5,6,50))
-  if color:run.font.color.rgb=RGBColor.from_string(_color(color,'203962'))
+ for part,url in layouts.link_parts(text):
+  runs=[]
+  for chunk,bold,italic,underline,font,size in layouts.inline_segments(part):
+   run=p.add_run(chunk);run.font.name=_font_name(font or default_font);run.bold=bool(bold or default_bold);run.italic=bool(italic);run.underline=bool(underline)
+   use=size or default_size
+   if use:run.font.size=Pt(_bounded(use,10.5,6,50))
+   if color:run.font.color.rgb=RGBColor.from_string(_color(color,'203962'))
+   runs.append(run)
+  if url and runs:layouts.hyperlink(p,runs,url)
 
 def _borders(section,profile):
  sides=profile.get('page_borders') or {}

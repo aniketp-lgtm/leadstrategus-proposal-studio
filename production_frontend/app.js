@@ -213,7 +213,7 @@ async function followJob(jobId){
      'Agreed points: '+(Array.isArray(a.agreed_points)&&a.agreed_points.length?a.agreed_points.join('; '):'None identified'),
      'Items to check: '+(Array.isArray(a.uncertainties_and_conflicts)?a.uncertainties_and_conflicts.join('; '):a.uncertainties_and_conflicts||'None identified'),
      'Reference proposals:\n'+(refs||'None saved for this category. The draft will be written without an example.'),
-     'Research: '+((review.research||[]).map(x=>x.query+'\n'+String(x.summary||'').slice(0,1500)+(String(x.summary||'').length>1500?'… (full findings saved with draft)':'')+'\nSources: '+(x.sources||[]).map(y=>y.url).join(', ')).join('\n\n')||'No external sources returned.'),
+     'Research: '+((review.research||[]).map(x=>({market:'Market',accounts:'Sample accounts',events:'Events'}[x.purpose]||'Search')+' — '+x.query+' ('+(x.sources||[]).length+' sources)').join('\n')||'No external sources returned.'),
      'Research notes: '+((review.warnings||[]).join('; ')||'None.')].join('\n\n');
     busy(false);
     const proceed=await uiConfirm('Review Claude’s analysis and selected references:\n\n'+details,{kicker:'ANALYSIS READY',title:'Review Claude’s analysis',sections:true,confirmLabel:'Continue drafting',cancelLabel:'Cancel drafting',build:reviewQuestions(a)});

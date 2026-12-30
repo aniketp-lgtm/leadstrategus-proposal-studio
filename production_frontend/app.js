@@ -434,7 +434,7 @@ if($('testKeys') && $('keyTestResults')){
     if(path==='/api/generate' && body){const mode=$('refMode').value;const ids=[...selected];if(mode==='specific'&&!ids.length)throw new Error('Add and select at least one reference proposal first.');body={...body,reference_mode:mode,reference_ids:mode==='specific'?ids:[],visual_reference_id:mode==='specific'?$('visualRef').value:null};}
     return previousApi(path,body);
   };
-  const previousReview=renderReview;renderReview=function(){previousReview();const sources=current?.analysis?.reference_sources;if(Array.isArray(sources)&&sources.length)addReview('Reference examples used',sources.map(s=>s.name).join('\n'));else if(current?.analysis?.reference_note)addReview('Reference examples used',current.analysis.reference_note);const visual=current?.inputs?.visual_reference;if(visual?.name)addReview('Word layout reference',visual.name+' (approximate; PDF is converted from Word)');};
+  const previousReview=renderReview;renderReview=function(){previousReview();const sources=current?.analysis?.reference_sources;if(Array.isArray(sources)&&sources.length)addReview('Reference examples used',sources.map(s=>s.name).join('\n'));else if(current?.analysis?.reference_note)addReview('Reference examples used',current.analysis.reference_note);const qc=current?.analysis?.quality_check;if(qc){const items=Array.isArray(qc.findings)?qc.findings:[];const text=qc.error||(!items.length?'No issues found in the last AI-written version.':items.map(f=>(f.severity==='must_fix'?'Fix: ':'Check: ')+f.issue+(f.quote?'\n   “'+f.quote+'”':'')).join('\n'));const box=addReview('Quality check'+(qc.checked?' · '+qc.checked:''),text);box.classList.add('ls-quality');if(items.some(f=>f.severity==='must_fix')||qc.error)box.classList.add('has-issues');box.querySelector('div').style.whiteSpace='pre-wrap';}const visual=current?.inputs?.visual_reference;if(visual?.name)addReview('Word layout reference',visual.name+' (approximate; PDF is converted from Word)');};
   window.refreshReferences=loadReferences;
 })();
 
@@ -1026,6 +1026,31 @@ function showSave(message, type = '') {
     const amounts=[...new Set((body.match(amountPattern)||[]).map(x=>x.toLowerCase().replace(/\s+/g,' ')))];
     if(amounts.length>1)results.push({ok:false,label:'Multiple monthly prices found: '+amounts.join('; ')+'. Check whether they refer to different services.'});
     else results.push({ok:true,label:'Check quantities, timelines and meeting targets for consistency across the document.'});
+    // LeadStrategus rules that can be checked from the text itself. Internal review notes are not sent to clients, so they are skipped.
+    const client=body.split(/^#{1,6}\s+INTERNAL REVIEW\b/im)[0];
+    const money=[['USD',/\bUSD\b|US\$|\$\s?\d/],['INR',/\bINR\b|₹|\bRs\.?\s?\d/],['EUR',/\bEUR\b|€/],['GBP',/\bGBP\b|£/],['AED',/\bAED\b/],['AUD',/\bAUD\b|A\$/],['SGD',/\bSGD\b|S\$/]].filter(x=>x[1].test(client)).map(x=>x[0]);
+    const usd=money.filter(x=>!(x==='USD'&&(money.includes('AUD')||money.includes('SGD'))&&!/\bUSD\b|US\$/.test(client)));
+    if(usd.length>1)results.push({ok:false,label:'More than one currency appears: '+usd.join(', ')+'. Use one currency throughout.'});
+    else if(usd.length===1)results.push({ok:true,label:'One currency used throughout: '+usd[0]+'.'});
+    const model=client.match(/performance[- ]based|outcome[- ]linked|pay[- ]per[- ](?:lead|meeting)|per[- ](?:lead|meeting) (?:fee|price|pricing)|cost per (?:lead|meeting)|success fee/i);
+    if(model)results.push({ok:false,label:'Performance-based or per-result pricing wording found (“'+model[0]+'”). LeadStrategus does not offer this model.'});
+    const trial=client.match(/\b(?:pilot|trial|experimental|experiment|proof of concept)\b/i);
+    if(trial)results.push({ok:false,label:'The word “'+trial[0]+'” appears. Remove it unless this engagement really is a pilot.'});
+    const known=new Set((current?.research||[]).flatMap(r=>(r.sources||[]).map(s=>String(s.url||'').replace(/\/+$/,'').toLowerCase())));
+    const links=[...new Set((client.match(/https?:\/\/[^\s)<>\]]+/g)||[]).map(u=>u.replace(/[.,;:!?'"*_]+$/,'')))];
+    const unknown=links.filter(u=>!known.has(u.replace(/\/+$/,'').toLowerCase()));
+    if(unknown.length)results.push({ok:false,label:unknown.length+' link(s) in the proposal are not among the recorded research sources. Open each one to confirm it is real: '+unknown.slice(0,3).join(' , ')+(unknown.length>3?' …':'')});
+    else if(links.length)results.push({ok:true,label:links.length+' link(s) in the proposal all come from the recorded research.'});
+    if(count>0&&!/^#{1,6}\s+.*research sources/im.test(client))results.push({ok:false,label:'Research was used but the proposal has no “Research sources” list for the client.'});
+    const qc=current?.analysis?.quality_check;
+    if(qc?.error)results.push({ok:false,label:qc.error});
+    else if(qc&&Array.isArray(qc.findings)){
+      const must=qc.findings.filter(f=>f.severity==='must_fix'),rest=qc.findings.length-must.length;
+      for(const f of must.slice(0,6))results.push({ok:false,label:'Quality check: '+f.issue});
+      if(must.length>6)results.push({ok:false,label:(must.length-6)+' more quality-check issue(s) are listed under Research & checks.'});
+      if(rest)results.push({ok:false,label:rest+' point(s) to double-check are listed under Research & checks.'});
+      if(!qc.findings.length)results.push({ok:true,label:'The automatic quality check found no issues in the last AI-written version.'});
+    }
     return results;
   }
   function refreshReadiness(){checkList.replaceChildren();for(const item of findings()){const row=document.createElement('div');row.className='ux-small ux-check';row.textContent=(item.ok?'✓ ':'! ')+item.label;checkList.append(row);}}

@@ -3,6 +3,7 @@ import json,re
 from reference_store import CATEGORIES,choose_references
 from draft_prompt import PROPOSAL_RULES,RESEARCH_RULES
 from approved_content import approved_block
+from quality_check import run_quality_check
 
 # The reviser's own instructions may supply prices or decisions; everything else follows the standing rules.
 RULES=('\n\n'+PROPOSAL_RULES+'\n'+RESEARCH_RULES+'\n'+'Prices, terms and decisions given in the INSTRUCTIONS count as agreed. '
@@ -57,6 +58,8 @@ def run_revision(job,claude,references,progress,output_tokens=64000):
             analysis['reference_sources']=[{'id':str(r['id']),'name':r['name'],'category':r['category'],'reason':r['reason']} for r in refs]
     else:raise ValueError('Unsupported revision type.')
     if not isinstance(changed,str) or not changed.strip():raise ValueError('No revision text was returned.')
+    # Every AI revision is reviewed again, so the findings always describe the text just written.
+    analysis['quality_check']=run_quality_check(claude,changed,material,analysis,job['research'],output_tokens,progress)
     result={'body':changed,'analysis':analysis,'research':job['research'],'warnings':job['warnings']}
     if updated_refs is not None:result['reference_snapshot']=updated_refs
     return result

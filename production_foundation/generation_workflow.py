@@ -12,6 +12,7 @@ from collections import deque
 from generation_providers import SerpApiError
 from draft_prompt import make_draft_prompt
 from reference_store import CATEGORIES
+from quality_check import run_quality_check
 
 # Search budget per proposal: market context, sample accounts with buying triggers, and events.
 RESEARCH_PLAN=(('research_queries','market',3),('account_research_queries','accounts',3),('event_research_queries','events',2))
@@ -117,6 +118,7 @@ def build_nodes(service,reference_store,research_provider,progress=lambda *_:Non
         if built['references_used']:plan.pop('reference_note',None)
         else:plan['reference_note']='No saved reference proposal was available for this category, so this draft was written without an example. Add one under Reference proposals to guide future drafts.'
         plan['reference_sources']=[{'id':str(x['id']),'name':x['name'],'category':x['category'],'reason':x['reason']} for x in built['references_used']]
+        plan['quality_check']=run_quality_check(service,body,state['working_material'],plan,state['research'],output_tokens,progress)
         return {'body':body,'analysis':plan,'references_used':built['references_used']}
     return {'prepare':prepare,'analyse':analyse,'research':research,'draft':draft}
 
